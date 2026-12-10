@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/router/route_names.dart';
 import '../constants/app_spacing.dart';
+import '../constants/machinery_categories.dart';
 import '../providers/auth_session_provider.dart';
 import '../services/app_messenger.dart';
 import '../theme/app_colors.dart';
@@ -63,23 +64,18 @@ class _ListFlowSheetState extends State<_ListFlowSheet> {
     _mode = _toInternal(widget.initialMode);
   }
 
-  static const _saleCategories = [
-    SellCategoryOption(icon: Icons.local_shipping_outlined, label: 'Truck', listingType: 'sale', category: 'Truck'),
-    SellCategoryOption(icon: Icons.agriculture_outlined, label: 'Tractor', listingType: 'sale', category: 'Tractor'),
-    SellCategoryOption(icon: Icons.grass_outlined, label: 'Harvester', listingType: 'sale', category: 'Harvester'),
-    SellCategoryOption(icon: Icons.build_outlined, label: 'Implement', listingType: 'sale', category: 'Implement'),
-    SellCategoryOption(icon: Icons.rv_hookup_outlined, label: 'Trolley', listingType: 'sale', category: 'Trolley'),
-    SellCategoryOption(icon: Icons.fire_truck_outlined, label: 'Commercial', listingType: 'sale', category: 'Commercial'),
-  ];
-
-  static const _rentCategories = [
-    SellCategoryOption(icon: Icons.local_shipping_outlined, label: 'Truck', listingType: 'rent', category: 'Truck'),
-    SellCategoryOption(icon: Icons.agriculture_outlined, label: 'Tractor', listingType: 'rent', category: 'Tractor'),
-    SellCategoryOption(icon: Icons.grass_outlined, label: 'Harvester', listingType: 'rent', category: 'Harvester'),
-    SellCategoryOption(icon: Icons.build_outlined, label: 'Implement', listingType: 'rent', category: 'Implement'),
-    SellCategoryOption(icon: Icons.rv_hookup_outlined, label: 'Trolley', listingType: 'rent', category: 'Trolley'),
-    SellCategoryOption(icon: Icons.fire_truck_outlined, label: 'Commercial', listingType: 'rent', category: 'Commercial'),
-  ];
+  static List<SellCategoryOption> _options(String listingType) {
+    return MachineryCategories.all
+        .map(
+          (c) => SellCategoryOption(
+            icon: c.icon,
+            label: c.label,
+            listingType: listingType,
+            category: c.label,
+          ),
+        )
+        .toList(growable: false);
+  }
 
   void _openPost(SellCategoryOption option) {
     final auth = context.read<AuthSessionProvider>();
@@ -110,98 +106,121 @@ class _ListFlowSheetState extends State<_ListFlowSheet> {
     );
   }
 
-  void _openBuy() {
+  void _openBrowse({required String listingType, required String category}) {
     Navigator.pop(context);
-    context.push(RouteNames.search, extra: const {'listingType': 'sale'});
+    context.push(RouteNames.search, extra: {
+      'listingType': listingType,
+      'category': category,
+    });
   }
 
-  void _openRentBrowse() {
+  void _openBrowseAll(String listingType) {
     Navigator.pop(context);
-    context.push(RouteNames.search, extra: const {'listingType': 'rent'});
+    context.push(RouteNames.search, extra: {'listingType': listingType});
   }
 
   @override
   Widget build(BuildContext context) {
-    final categories = _mode == _ListFlowMode.rent ? _rentCategories : _saleCategories;
+    final listingType = _mode == _ListFlowMode.rent ? 'rent' : 'sale';
+    final categories = _options(listingType);
     final headline = switch (_mode) {
-      _ListFlowMode.buy => 'Find machinery to buy',
+      _ListFlowMode.buy => 'Choose machinery to buy',
       _ListFlowMode.sell => 'What are you selling?',
-      _ListFlowMode.rent => 'What do you want to rent out?',
+      _ListFlowMode.rent => 'What are you renting out?',
     };
+    final browseHeadline = _mode == _ListFlowMode.buy
+        ? 'Or browse all for sale'
+        : _mode == _ListFlowMode.rent
+            ? 'Browse rentals by type'
+            : null;
 
     return Column(
-          mainAxisSize: MainAxisSize.min,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
-              ],
-            ),
-            Row(
-              children: [
-                _ModeChip(
-                  label: 'Buy',
-                  selected: _mode == _ListFlowMode.buy,
-                  onTap: () => setState(() => _mode = _ListFlowMode.buy),
-                ),
-                const SizedBox(width: 8),
-                _ModeChip(
-                  label: 'Sell',
-                  selected: _mode == _ListFlowMode.sell,
-                  onTap: () => setState(() => _mode = _ListFlowMode.sell),
-                ),
-                const SizedBox(width: 8),
-                _ModeChip(
-                  label: 'Rent',
-                  selected: _mode == _ListFlowMode.rent,
-                  onTap: () => setState(() => _mode = _ListFlowMode.rent),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(headline, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
-            const SizedBox(height: AppSpacing.md),
-            if (_mode == _ListFlowMode.buy) ...[
-              AppButtonFull(label: 'Browse trucks & tractors for sale', onPressed: _openBuy),
-              const SizedBox(height: AppSpacing.sm),
-              AppButtonFull(
-                label: 'Browse rentals',
-                variant: _SheetButtonVariant.secondary,
-                onPressed: _openRentBrowse,
-              ),
-            ] else
-              Wrap(
-                spacing: 12,
-                runSpacing: 16,
-                alignment: WrapAlignment.center,
-                children: categories.map((o) {
-                  return SizedBox(
-                    width: 72,
-                    child: InkWell(
-                      onTap: () => _openPost(o),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.textSecondary.withValues(alpha: 0.25)),
-                            ),
-                            child: Icon(o.icon, color: AppColors.textSecondary, size: 28),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(o.label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
+            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
           ],
-        );
+        ),
+        Row(
+          children: [
+            _ModeChip(
+              label: 'Buy',
+              selected: _mode == _ListFlowMode.buy,
+              onTap: () => setState(() => _mode = _ListFlowMode.buy),
+            ),
+            const SizedBox(width: 8),
+            _ModeChip(
+              label: 'Sell',
+              selected: _mode == _ListFlowMode.sell,
+              onTap: () => setState(() => _mode = _ListFlowMode.sell),
+            ),
+            const SizedBox(width: 8),
+            _ModeChip(
+              label: 'Rent',
+              selected: _mode == _ListFlowMode.rent,
+              onTap: () => setState(() => _mode = _ListFlowMode.rent),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Text(headline, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+        const SizedBox(height: AppSpacing.md),
+        if (_mode == _ListFlowMode.buy || _mode == _ListFlowMode.rent) ...[
+          AppButtonFull(
+            label: _mode == _ListFlowMode.buy ? 'Browse all for sale' : 'Browse all rentals',
+            onPressed: () => _openBrowseAll(listingType),
+          ),
+          if (browseHeadline != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(browseHeadline, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          ],
+          const SizedBox(height: AppSpacing.md),
+        ],
+        Wrap(
+          spacing: 12,
+          runSpacing: 16,
+          alignment: WrapAlignment.center,
+          children: categories.map((o) {
+            return SizedBox(
+              width: 88,
+              child: InkWell(
+                onTap: () {
+                  if (_mode == _ListFlowMode.sell || _mode == _ListFlowMode.rent) {
+                    _openPost(o);
+                  } else {
+                    _openBrowse(listingType: listingType, category: o.category);
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.textSecondary.withValues(alpha: 0.25)),
+                      ),
+                      child: Icon(o.icon, color: AppColors.textSecondary, size: 28),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      o.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11, height: 1.15),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
   }
 }
 

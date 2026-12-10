@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
+import { MACHINERY_CATEGORIES } from '../lib/machineryCategories';
 import { hasListingTypeColumn, isMissingListingTypeError, rowWithoutTypeColumns } from '../lib/listingsSchema';
 import { supabase } from '../lib/supabase';
 import type { ListingRow } from '../lib/types';
@@ -14,7 +15,7 @@ type Props = {
 export function ListingEditorModal({ listing, sellerId, onClose, onSaved }: Props) {
   const isNew = !listing;
   const [title, setTitle] = useState(listing?.title ?? '');
-  const [category, setCategory] = useState(listing?.category ?? 'Tractor');
+  const [category, setCategory] = useState(listing?.category ?? 'Tractors');
   const [brand, setBrand] = useState(listing?.brand ?? '');
   const [year, setYear] = useState(listing?.year?.toString() ?? '');
   const [price, setPrice] = useState(listing?.price?.toString() ?? '0');
@@ -153,7 +154,13 @@ export function ListingEditorModal({ listing, sellerId, onClose, onSaved }: Prop
           )}
           <label className="field">
             Category
-            <input value={category} onChange={(e) => setCategory(e.target.value)} required />
+            <select value={category} onChange={(e) => setCategory(e.target.value)} required>
+              {MACHINERY_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="field">
             Brand

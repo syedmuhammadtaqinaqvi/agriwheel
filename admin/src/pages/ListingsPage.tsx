@@ -7,6 +7,7 @@ import { ImageThumb } from '../components/ImageThumb';
 import { ListingEditorModal } from '../components/ListingEditorModal';
 import { ListingMarketNav } from '../components/ListingMarketNav';
 import { Loading } from '../components/Loading';
+import { ALL_CATEGORIES_FILTER, MACHINERY_CATEGORIES, normalizeMachineryCategory } from '../lib/machineryCategories';
 import { formatListingPrice, listingTypeOf } from '../lib/listingType';
 import { hasListingTypeColumn, listingsSelectColumns } from '../lib/listingsSchema';
 import { supabase } from '../lib/supabase';
@@ -32,6 +33,8 @@ export function ListingsPage({ mode = 'all' }: ListingsPageProps) {
     mode === 'rent' ? 'rent' : mode === 'sale' ? 'sale' : typeParam === 'rent' || typeParam === 'sale' ? typeParam : 'all';
   const [typeFilter, setTypeFilter] = useState<'all' | 'sale' | 'rent'>(initialType);
   const lockType = mode !== 'all';
+  const [categoryFilter, setCategoryFilter] = useState<string>(ALL_CATEGORIES_FILTER);
+  const [cityFilter, setCityFilter] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editRow, setEditRow] = useState<ListingRow | null | 'new'>(null);
   const [dbHasListingType, setDbHasListingType] = useState(true);
@@ -91,9 +94,16 @@ export function ListingsPage({ mode = 'all' }: ListingsPageProps) {
       if (typeFilter !== 'all') {
         if (listingTypeOf(r) !== typeFilter) return false;
       }
+      if (categoryFilter !== ALL_CATEGORIES_FILTER) {
+        if (normalizeMachineryCategory(r.category) !== categoryFilter) return false;
+      }
+      if (cityFilter.trim()) {
+        const hay = (r.city ?? '').toLowerCase();
+        if (!hay.includes(cityFilter.trim().toLowerCase())) return false;
+      }
       return true;
     });
-  }, [rows, statusFilter, featuredOnly, typeFilter]);
+  }, [rows, statusFilter, featuredOnly, typeFilter, categoryFilter, cityFilter]);
 
   async function toggleFeatured(row: ListingRow) {
     setBusyId(row.id);
@@ -163,6 +173,21 @@ export function ListingsPage({ mode = 'all' }: ListingsPageProps) {
           <input type="checkbox" checked={featuredOnly} onChange={(e) => setFeaturedOnly(e.target.checked)} />
           Featured only
         </label>
+        <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+          <option value={ALL_CATEGORIES_FILTER}>All categories</option>
+          {MACHINERY_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <input
+          type="search"
+          placeholder="City filter…"
+          value={cityFilter}
+          onChange={(e) => setCityFilter(e.target.value)}
+          aria-label="Filter by city"
+        />
       </div>
       {error && <p className="error">{error}</p>}
       {loading ? (

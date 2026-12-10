@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/constants/machinery_categories.dart';
 import '../../../../core/services/home_refresh_bus.dart';
 import '../../../../core/services/listing_flow_intent.dart';
 import '../../../../core/widgets/sell_category_sheet.dart' show showSellCategorySheet, SellSheetMode;
@@ -32,16 +33,9 @@ class _HomeScreenState extends State<HomeScreen> {
   int _pillIndex = 0;
 
   static const _pills = ['Buy', 'Rent', 'Sell'];
-  static const _categories = [
-    ('Trucks', Icons.local_shipping_outlined),
-    ('Tractors', Icons.agriculture_outlined),
-    ('Harvesters', Icons.grass_outlined),
-    ('Trolleys', Icons.rv_hookup_outlined),
-    ('Implements', Icons.build_outlined),
-    ('Attachments', Icons.handyman_outlined),
-    ('Commercial', Icons.fire_truck_outlined),
-    ('Electric', Icons.ev_station_outlined),
-  ];
+  static final _categories = MachineryCategories.all
+      .map((c) => (c.label, c.icon))
+      .toList(growable: false);
 
   String? get _listingTypeFilter => switch (_pillIndex) {
         0 => 'sale',
@@ -102,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openSearch({String? category}) {
     context.push(RouteNames.search, extra: {
       'listingType': _listingTypeFilter ?? 'sale',
-      'category': category,
+      if (category != null) 'category': MachineryCategories.normalize(category),
     });
   }
 

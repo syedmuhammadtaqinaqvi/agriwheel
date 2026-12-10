@@ -1,20 +1,35 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/constants/machinery_categories.dart';
+import '../../../../core/constants/pakistan_cities.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_bottom_sheet.dart' show showAppBottomSheet;
-import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../features/listings/data/listings_repository.dart';
 
 class MachineryFilterSheet extends StatefulWidget {
-  const MachineryFilterSheet({super.key, required this.onApply});
+  const MachineryFilterSheet({
+    super.key,
+    required this.initial,
+    this.profileCity,
+  });
 
-  final ValueChanged<int> onApply;
+  final ListingsFilter initial;
+  final String? profileCity;
 
-  static Future<void> show(BuildContext context, {required ValueChanged<int> onApply}) {
-    return showAppBottomSheet<void>(
+  static Future<ListingsFilter?> show(
+    BuildContext context, {
+    required ListingsFilter initial,
+    String? profileCity,
+  }) {
+    return showAppBottomSheet<ListingsFilter>(
       context,
       isScrollControlled: true,
-      builder: (_) => MachineryFilterSheet(onApply: onApply),
+      builder: (_) => MachineryFilterSheet(
+        initial: initial,
+        profileCity: profileCity,
+      ),
     );
   }
 
@@ -23,161 +38,160 @@ class MachineryFilterSheet extends StatefulWidget {
 }
 
 class _MachineryFilterSheetState extends State<MachineryFilterSheet> {
-  final _brands = {'Millat / MF'};
-  final _cities = {'Faisalabad'};
-  String _year = '2020 - 2024';
-  String _condition = 'used';
-  final _hp = {'70 - 85 HP'};
-  int _resultCount = 42;
+  String? _category;
+  late String _locationMode;
+  String? _pickCity;
+  String? _nearbyCity;
 
   @override
-  Widget build(BuildContext context) {
-    final height = MediaQuery.sizeOf(context).height * 0.82;
-    return Padding(
-      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 48),
-      child: Container(
-        height: height,
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          children: [
-            const SizedBox(height: 8),
-            Container(width: 48, height: 4, decoration: BoxDecoration(color: AppColors.brand, borderRadius: BorderRadius.circular(8))),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.margin),
-              child: Row(
-                children: [
-                  const Icon(Icons.tune, color: AppColors.brand),
-                  const SizedBox(width: 8),
-                  Text('Filter Farm Machinery', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.brand)),
-                  const Spacer(),
-                  TextButton(onPressed: _clearAll, child: const Text('Clear All')),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
-                children: [
-                  _sectionTitle('Brand / Make', '${_brands.length} Selected'),
-                  _chipWrap(
-                    ['Millat / MF', 'Al-Ghazi / Fiat', 'New Holland', 'John Deere', 'Kubota', 'Belarus / MTZ'],
-                    _brands,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  _sectionTitle('Price Range', 'PKR 5 Lac - PKR 50 Lac'),
-                  SliderTheme(
-                    data: SliderTheme.of(context).copyWith(activeTrackColor: AppColors.brand, thumbColor: AppColors.secondaryContainer),
-                    child: RangeSlider(
-                      values: const RangeValues(0.1, 0.8),
-                      onChanged: (_) {},
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  _sectionTitle('Location / Division', 'Punjab Mandis'),
-                  _chipWrap(
-                    ['Faisalabad', 'Lahore', 'Multan', 'Sargodha', 'Rahim Yar Khan', 'Sahiwal'],
-                    _cities,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  const Text('Model Year', style: TextStyle(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: ['2020 - 2024', '2015 - 2019', 'Before 2015'].map((y) {
-                      return ChoiceChip(
-                        label: Text(y),
-                        selected: _year == y,
-                        onSelected: (_) => setState(() => _year = y),
-                        selectedColor: AppColors.secondaryContainer,
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  const Text('Equipment Condition', style: TextStyle(fontWeight: FontWeight.w600)),
-                  RadioListTile<String>(
-                    value: 'used',
-                    groupValue: _condition,
-                    onChanged: (v) => setState(() => _condition = v!),
-                    title: const Text('Used / Second Hand'),
-                    subtitle: const Text('38 Available'),
-                  ),
-                  RadioListTile<String>(
-                    value: 'new',
-                    groupValue: _condition,
-                    onChanged: (v) => setState(() => _condition = v!),
-                    title: const Text('Brand New (Zero Meter)'),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  _sectionTitle('Horsepower (HP)', ''),
-                  _chipWrap(['50 - 65 HP', '70 - 85 HP', '85+ HP (Heavy Duty)'], _hp),
-                  const SizedBox(height: 100),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.margin),
-              child: PrimaryButton(
-                label: 'Apply Filters ($_resultCount Results)',
-                icon: Icons.filter_alt,
-                onPressed: () {
-                  widget.onApply(_resultCount);
-                  Navigator.pop(context);
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
+  void initState() {
+    super.initState();
+    _category = widget.initial.category;
+    _locationMode = widget.initial.locationMode;
+    _pickCity = widget.initial.city;
+    _nearbyCity = widget.initial.nearbyCity ?? widget.profileCity;
+  }
+
+  ListingsFilter _buildFilter() {
+    return widget.initial.copyWith(
+      clearCategory: _category == null,
+      category: _category,
+      locationMode: _locationMode,
+      nearbyCity: _nearbyCity,
+      clearCity: _locationMode != 'city',
+      city: _locationMode == 'city' ? _pickCity : null,
     );
+  }
+
+  void _apply() {
+    Navigator.pop(context, _buildFilter());
   }
 
   void _clearAll() {
     setState(() {
-      _brands.clear();
-      _cities.clear();
-      _hp.clear();
-      _resultCount = 128;
+      _category = null;
+      _locationMode = 'all';
+      _pickCity = null;
     });
   }
 
-  Widget _sectionTitle(String left, String right) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  @override
+  Widget build(BuildContext context) {
+    return AppBottomSheetShell(
+      title: 'Filter machinery',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(left, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.brand)),
-          if (right.isNotEmpty) Text(right, style: const TextStyle(fontSize: 12, color: AppColors.brand)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Category',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              TextButton(onPressed: _clearAll, child: const Text('Clear all')),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilterChip(
+                label: const Text(MachineryCategories.allLabel),
+                selected: _category == null,
+                onSelected: (_) => setState(() => _category = null),
+                selectedColor: AppColors.actionBlue.withValues(alpha: 0.15),
+                checkmarkColor: AppColors.actionBlue,
+              ),
+              ...MachineryCategories.all.map((c) {
+                final on = _category == c.label;
+                return FilterChip(
+                  label: Text(c.label),
+                  selected: on,
+                  onSelected: (_) => setState(() => _category = c.label),
+                  selectedColor: AppColors.actionBlue.withValues(alpha: 0.15),
+                  checkmarkColor: AppColors.actionBlue,
+                );
+              }),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text('Location', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 4),
+          Text(
+            'Nearby shows listings in your city first, then the rest of Pakistan.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          RadioListTile<String>(
+            value: 'all',
+            groupValue: _locationMode,
+            onChanged: (v) => setState(() => _locationMode = v!),
+            title: const Text('All Pakistan'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+          ),
+          RadioListTile<String>(
+            value: 'nearby',
+            groupValue: _locationMode,
+            onChanged: _nearbyCity == null || _nearbyCity!.isEmpty
+                ? null
+                : (v) => setState(() => _locationMode = v!),
+            title: Text(
+              _nearbyCity != null && _nearbyCity!.isNotEmpty
+                  ? 'Nearby — $_nearbyCity first'
+                  : 'Nearby (set city in profile)',
+            ),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+          ),
+          RadioListTile<String>(
+            value: 'city',
+            groupValue: _locationMode,
+            onChanged: (v) => setState(() => _locationMode = v!),
+            title: const Text('Same city only'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+          ),
+          if (_locationMode == 'city') ...[
+            const SizedBox(height: 8),
+            _CityPickerRow(
+              city: _pickCity ?? PakistanCities.defaultCity,
+              onPick: (c) => setState(() => _pickCity = c),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+          AppButton(
+            label: 'Apply filters',
+            onPressed: _apply,
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _chipWrap(List<String> labels, Set<String> selected) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: labels.map((label) {
-        final isOn = selected.contains(label);
-        return FilterChip(
-          label: Text(label),
-          selected: isOn,
-          onSelected: (_) {
-            setState(() {
-              if (isOn) {
-                selected.remove(label);
-              } else {
-                selected.add(label);
-              }
-            });
-          },
-          selectedColor: AppColors.secondaryContainer,
-          checkmarkColor: AppColors.brand,
+class _CityPickerRow extends StatelessWidget {
+  const _CityPickerRow({required this.city, required this.onPick});
+
+  final String city;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: () async {
+        final picked = await showAppOptionPickerSheet(
+          context,
+          title: 'City',
+          options: PakistanCities.all,
+          selected: city,
         );
-      }).toList(),
+        if (picked != null) onPick(picked);
+      },
+      icon: const Icon(Icons.location_on_outlined),
+      label: Text(city),
     );
   }
 }

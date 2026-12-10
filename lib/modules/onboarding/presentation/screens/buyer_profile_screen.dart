@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/constants/machinery_categories.dart';
 import '../../../../core/constants/pakistan_cities.dart';
 import '../../../../core/services/app_messenger.dart';
 import '../../../../core/widgets/app_picker_field.dart';
@@ -24,7 +25,7 @@ class BuyerProfileScreen extends StatefulWidget {
 class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
   final _repo = const ProfileRepository();
   String _city = PakistanCities.defaultCity;
-  final _interests = <String>{'Tractor'};
+  final _interests = <String>{'Tractors'};
   bool _saving = false;
 
   Future<void> _save({bool skipOptional = false}) async {
@@ -84,7 +85,7 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: ['Tractor', 'Harvester', 'Trolley', 'Tools'].map((label) {
+              children: MachineryCategories.labels.map((label) {
                 final selected = _interests.contains(label);
                 return FilterChip(
                   label: Text(label),
