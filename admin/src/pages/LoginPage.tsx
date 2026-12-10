@@ -28,7 +28,7 @@ export function LoginPage() {
     <div className="login-page">
       <form className="card login-card" onSubmit={onSubmit}>
         <h1>AgriWheel Admin</h1>
-        <p className="muted">Moderator sign in (Supabase email / password)</p>
+        <p className="muted">Moderator sign-in only — no public registration. Use an account with is_admin in profiles.</p>
         <label className="field">
           Email
           <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />

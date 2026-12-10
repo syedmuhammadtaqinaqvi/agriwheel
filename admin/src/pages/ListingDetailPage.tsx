@@ -4,7 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ListingEditorModal } from '../components/ListingEditorModal';
 import { Loading } from '../components/Loading';
-import { formatDate, formatRs } from '../lib/format';
+import { formatDate } from '../lib/format';
+import { formatListingPrice, listingTypeOf } from '../lib/listingType';
 import { supabase } from '../lib/supabase';
 import type { ListingRow, ProfileRow } from '../lib/types';
 
@@ -68,9 +69,13 @@ export function ListingDetailPage() {
       <header className="page-header">
         <div>
           <h2 className="page-title">{listing.title}</h2>
-          <p className="price">{formatRs(listing.price)}</p>
+          <p className="price">{formatListingPrice(listing)}</p>
           <div className="chip-row">
             {listing.is_featured && <span className="badge badge-accent">Featured</span>}
+            <span className="badge">{listingTypeOf(listing) === 'rent' ? 'For rent' : 'For sale'}</span>
+            {listingTypeOf(listing) === 'rent' && listing.rent_period && (
+              <span className="badge">Per {listing.rent_period}</span>
+            )}
             <span className="badge">{listing.status}</span>
           </div>
         </div>
@@ -99,6 +104,16 @@ export function ListingDetailPage() {
       <div className="card">
         <table className="spec-table">
           <tbody>
+            <tr>
+              <th>Listing type</th>
+              <td>{listingTypeOf(listing) === 'rent' ? 'Rent' : 'Sale'}</td>
+            </tr>
+            {listingTypeOf(listing) === 'rent' && (
+              <tr>
+                <th>Rent period</th>
+                <td>{listing.rent_period ?? '—'}</td>
+              </tr>
+            )}
             <tr>
               <th>Category</th>
               <td>{listing.category}</td>

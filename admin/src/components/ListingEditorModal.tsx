@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
+import { hasListingTypeColumn, isMissingListingTypeError, rowWithoutTypeColumns } from '../lib/listingsSchema';
 import { supabase } from '../lib/supabase';
 import type { ListingRow } from '../lib/types';
 
@@ -24,6 +25,8 @@ export function ListingEditorModal({ listing, sellerId, onClose, onSaved }: Prop
   const [status, setStatus] = useState<'active' | 'sold'>(listing?.status ?? 'active');
   const [featured, setFeatured] = useState(listing?.is_featured ?? false);
   const [imagesText, setImagesText] = useState((listing?.image_urls ?? []).join('\n'));
+  const [listingType, setListingType] = useState<'sale' | 'rent'>(listing?.listing_type === 'rent' ? 'rent' : 'sale');
+  const [rentPeriod, setRentPeriod] = useState<'day' | 'week' | 'month'>(listing?.rent_period ?? 'month');
   const [seller, setSeller] = useState(sellerId ?? listing?.seller_id ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +45,8 @@ export function ListingEditorModal({ listing, sellerId, onClose, onSaved }: Prop
     setStatus(listing.status);
     setFeatured(listing.is_featured);
     setImagesText((listing.image_urls ?? []).join('\n'));
+    setListingType(listing.listing_type === 'rent' ? 'rent' : 'sale');
+    setRentPeriod(listing.rent_period ?? 'month');
     setSeller(listing.seller_id);
   }, [listing]);
 
@@ -49,8 +54,14 @@ export function ListingEditorModal({ listing, sellerId, onClose, onSaved }: Prop
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const payload = {
-      title: title.trim(),
+    const hasType = await hasListingTypeColumn();
+    let titleValue = title.trim();
+    if (!hasType && listingType === 'rent' && !titleValue.toLowerCase().startsWith('rent:')) {
+      titleValue = `Rent: ${titleValue}`;
+    }
+
+    const payload: Record<string, unknown> = {
+      title: titleValue,
       category: category.trim(),
       brand: brand.trim() || null,
       year: year ? parseInt(year, 10) : null,
@@ -66,6 +77,10 @@ export function ListingEditorModal({ listing, sellerId, onClose, onSaved }: Prop
         .map((s) => s.trim())
         .filter(Boolean),
     };
+    if (hasType) {
+      payload.listing_type = listingType;
+      payload.rent_period = listingType === 'rent' ? rentPeriod : null;
+    }
 
     if (isNew) {
       if (!seller.trim()) {
@@ -73,14 +88,24 @@ export function ListingEditorModal({ listing, sellerId, onClose, onSaved }: Prop
         setBusy(false);
         return;
       }
-      const { error: err } = await supabase.from('listings').insert({ ...payload, seller_id: seller.trim() });
+      let insertBody: Record<string, unknown> = { ...payload, seller_id: seller.trim() };
+      let { error: err } = await supabase.from('listings').insert(insertBody);
+      if (err && isMissingListingTypeError(err.message)) {
+        insertBody = rowWithoutTypeColumns(insertBody, listingType);
+        ({ error: err } = await supabase.from('listings').insert(insertBody));
+      }
       setBusy(false);
       if (err) {
         setError(err.message);
         return;
       }
     } else {
-      const { error: err } = await supabase.from('listings').update(payload).eq('id', listing!.id);
+      let updateBody: Record<string, unknown> = { ...payload };
+      let { error: err } = await supabase.from('listings').update(updateBody).eq('id', listing!.id);
+      if (err && isMissingListingTypeError(err.message)) {
+        updateBody = rowWithoutTypeColumns(updateBody, listingType);
+        ({ error: err } = await supabase.from('listings').update(updateBody).eq('id', listing!.id));
+      }
       setBusy(false);
       if (err) {
         setError(err.message);
@@ -109,6 +134,23 @@ export function ListingEditorModal({ listing, sellerId, onClose, onSaved }: Prop
             Title
             <input value={title} onChange={(e) => setTitle(e.target.value)} required />
           </label>
+          <label className="field">
+            Listing type
+            <select value={listingType} onChange={(e) => setListingType(e.target.value as 'sale' | 'rent')}>
+              <option value="sale">For sale</option>
+              <option value="rent">For rent</option>
+            </select>
+          </label>
+          {listingType === 'rent' && (
+            <label className="field">
+              Rent period
+              <select value={rentPeriod} onChange={(e) => setRentPeriod(e.target.value as 'day' | 'week' | 'month')}>
+                <option value="day">Per day</option>
+                <option value="week">Per week</option>
+                <option value="month">Per month</option>
+              </select>
+            </label>
+          )}
           <label className="field">
             Category
             <input value={category} onChange={(e) => setCategory(e.target.value)} required />

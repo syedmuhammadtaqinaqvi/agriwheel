@@ -136,6 +136,15 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                           ),
                           Text(_listing!.title, style: Theme.of(context).textTheme.titleMedium),
                           Text(_listing!.subtitle, style: Theme.of(context).textTheme.bodySmall),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Chip(
+                              label: Text(_listing!.typeBadge),
+                              backgroundColor: AppColors.actionBlue,
+                              labelStyle: const TextStyle(color: AppColors.white, fontSize: 12),
+                              padding: EdgeInsets.zero,
+                            ),
+                          ),
                           if (_listing!.isFeatured)
                             const Padding(
                               padding: EdgeInsets.only(top: 8),
@@ -147,6 +156,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                           if (_listing!.year != null) _specRow('Year', '${_listing!.year}'),
                           if (_listing!.condition != null) _specRow('Condition', _listing!.condition!),
                           if (_listing!.hoursUsed != null) _specRow('Hours', '${_listing!.hoursUsed}'),
+                          if (_listing!.isRent && _listing!.rentPeriod != null)
+                            _specRow('Rent period', 'Per ${_listing!.rentPeriod}'),
                           const SizedBox(height: AppSpacing.md),
                           Text(_listing!.description ?? 'No description.', style: Theme.of(context).textTheme.bodyMedium),
                           const SizedBox(height: AppSpacing.md),
@@ -167,7 +178,12 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                   children: [
                     Expanded(child: AppButton(label: 'Chat', variant: AppButtonVariant.secondary, onPressed: () {})),
                     const SizedBox(width: AppSpacing.sm),
-                    Expanded(child: AppButton(label: 'Call Seller', onPressed: _callSeller)),
+                    Expanded(
+                      child: AppButton(
+                        label: _listing!.isRent ? 'Contact to rent' : 'Call Seller',
+                        onPressed: _callSeller,
+                      ),
+                    ),
                   ],
                 ),
               ),

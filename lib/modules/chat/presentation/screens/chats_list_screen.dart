@@ -4,19 +4,20 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/agri_network_image.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/chats_filter_scope.dart';
+import '../../../../core/widgets/market_underline_tabs.dart';
 import '../../domain/chat_thread_model.dart';
 
 class ChatsListScreen extends StatefulWidget {
   const ChatsListScreen({super.key});
 
   @override
-  State<ChatsListScreen> createState() => _ChatsListScreenState();
+  State<ChatsListScreen> createState() => ChatsListScreenState();
 }
 
-class _ChatsListScreenState extends State<ChatsListScreen> {
-  String _tab = 'all';
-  bool _unreadOnly = false;
+class ChatsListScreenState extends State<ChatsListScreen> {
+  int _tabIndex = 0;
   final _search = TextEditingController();
 
   @override
@@ -25,83 +26,113 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
     super.dispose();
   }
 
+  String get _categoryKey => switch (_tabIndex) {
+        0 => 'all',
+        1 => 'buying',
+        2 => 'selling',
+        _ => 'renting',
+      };
+
   List<ChatThread> get _visible {
+    final filter = ChatsFilterScope.maybeOf(context);
     var list = ChatThread.demoThreads;
-    if (_tab != 'all') list = list.where((t) => t.category == _tab).toList();
-    if (_unreadOnly) list = list.where((t) => t.unreadCount > 0).toList();
+    if (_categoryKey != 'all') {
+      list = list.where((t) => t.category == _categoryKey).toList();
+    }
+    if (filter?.unreadOnly == true) {
+      list = list.where((t) => t.unreadCount > 0).toList();
+    }
     final q = _search.text.trim().toLowerCase();
-    if (q.isNotEmpty) list = list.where((t) => t.name.toLowerCase().contains(q) || t.machineryTag.toLowerCase().contains(q)).toList();
+    if (q.isNotEmpty) {
+      list = list.where((t) => t.name.toLowerCase().contains(q) || t.machineryTag.toLowerCase().contains(q)).toList();
+    }
     return list;
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.shellBottomInset),
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.margin),
-            child: TextField(
-              controller: _search,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: 'Search buyers, dealers or machinery...',
-                prefixIcon: Icon(Icons.search),
-                suffixIcon: Icon(Icons.mic),
-              ),
-            ),
-          ),
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
-              children: [
-                _TabPill(label: 'All Chats', count: 12, selected: _tab == 'all' && !_unreadOnly, onTap: () => setState(() { _tab = 'all'; _unreadOnly = false; })),
-                _TabPill(label: 'Buying', count: 8, selected: _tab == 'buying', onTap: () => setState(() => _tab = 'buying')),
-                _TabPill(label: 'Selling', count: 4, selected: _tab == 'selling', onTap: () => setState(() => _tab = 'selling')),
-                _TabPill(label: 'Unread', selected: _unreadOnly, onTap: () => setState(() => _unreadOnly = !_unreadOnly)),
-              ],
-            ),
-          ),
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: AppSpacing.margin, vertical: AppSpacing.sm),
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            decoration: BoxDecoration(color: AppColors.surfaceLow, borderRadius: BorderRadius.circular(AppSpacing.radiusXl)),
-            child: const Row(
-              children: [
-                Icon(Icons.verified_user, color: AppColors.brand, size: 20),
-                SizedBox(width: 8),
-                Expanded(child: Text('AgriWheel SafePay protects tractor advance token deposits.', style: TextStyle(fontSize: 12))),
-              ],
-            ),
-          ),
-          ..._visible.map((t) => _ChatRow(
-                thread: t,
-                onTap: () => context.push(RouteNames.chatThread, extra: t),
-              )),
-        ],
+    final threads = _visible;
+
+    return SafeArea(
+      top: false,
+      bottom: false,
+      child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MarketUnderlineTabs(
+          navyBackground: true,
+          selectedIndex: _tabIndex,
+          onSelected: (i) => setState(() => _tabIndex = i),
+          tabs: const [
+            MarketTabItem(label: 'All'),
+            MarketTabItem(label: 'Buying'),
+            MarketTabItem(label: 'Selling'),
+            MarketTabItem(label: 'Renting'),
+          ],
+        ),
+        Expanded(
+          child: threads.isEmpty
+              ? _EmptyChats(onExplore: () => context.go(RouteNames.home))
+              : ListView(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.shellBottomInset),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(AppSpacing.margin),
+                      child: TextField(
+                        controller: _search,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(
+                          hintText: 'Search buyers, dealers or machinery...',
+                          prefixIcon: Icon(Icons.search),
+                        ),
+                      ),
+                    ),
+                    ...threads.map(
+                      (t) => _ChatRow(
+                        thread: t,
+                        onTap: () => context.push(RouteNames.chatThread, extra: t),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    ),
     );
   }
 }
 
-class _TabPill extends StatelessWidget {
-  const _TabPill({required this.label, this.count, required this.selected, required this.onTap});
-  final String label;
-  final int? count;
-  final bool selected;
-  final VoidCallback onTap;
+class _EmptyChats extends StatelessWidget {
+  const _EmptyChats({required this.onExplore});
+  final VoidCallback onExplore;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        label: Text(count != null ? '$label ($count)' : label),
-        selected: selected,
-        onSelected: (_) => onTap(),
-        selectedColor: AppColors.secondaryContainer,
-        side: const BorderSide(color: AppColors.brand),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.margin),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(Icons.chat_bubble_outline, size: 100, color: AppColors.textSecondary.withValues(alpha: 0.25)),
+                const Icon(Icons.chat, size: 72, color: AppColors.actionBlue),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const Text('No Messages, yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            const Text(
+              'You’ll find all your messages right here. Get started.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(label: 'Start exploring', onPressed: onExplore),
+          ],
+        ),
       ),
     );
   }
@@ -114,67 +145,27 @@ class _ChatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return ListTile(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin, vertical: AppSpacing.md),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.brand, width: 0.5))),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: AppColors.primaryContainer,
-                  child: Text(thread.initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                ),
-                if (thread.online)
-                  const Positioned(right: 0, bottom: 0, child: CircleAvatar(radius: 6, backgroundColor: AppColors.brand)),
-              ],
+      leading: CircleAvatar(
+        backgroundColor: AppColors.actionBlue,
+        child: Text(thread.initials, style: const TextStyle(color: AppColors.white, fontWeight: FontWeight.w600)),
+      ),
+      title: Text(thread.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(thread.snippet, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(thread.timeLabel, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          if (thread.unreadCount > 0)
+            Container(
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(color: AppColors.actionBlue, borderRadius: BorderRadius.circular(10)),
+              child: Text('${thread.unreadCount}', style: const TextStyle(color: AppColors.white, fontSize: 11)),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(thread.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.onSurface))),
-                      Text(thread.timeLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      if (thread.thumbUrl != null)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: AgriNetworkImage(imageUrl: thread.thumbUrl!, width: 20, height: 20),
-                        ),
-                      const SizedBox(width: 6),
-                      Text(thread.machineryTag, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                      const SizedBox(width: 6),
-                      Text(thread.priceHint, style: const TextStyle(fontSize: 11)),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(child: Text(thread.snippet, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                      if (thread.unreadCount > 0)
-                        CircleAvatar(
-                          radius: 12,
-                          backgroundColor: AppColors.brand,
-                          child: Text('${thread.unreadCount}', style: const TextStyle(color: Colors.white, fontSize: 11)),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }

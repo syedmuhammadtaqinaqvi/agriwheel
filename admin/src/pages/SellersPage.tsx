@@ -80,7 +80,10 @@ export function SellersPage() {
       <header className="page-header">
         <div>
           <h2 className="page-title">Sellers</h2>
-          <p className="page-lead">Verify CNIC, manage shops, and moderate seller accounts.</p>
+          <p className="page-lead">
+            Dealership / seller accounts ({rows.length}) — CNIC verify, shops, and ads. Buyer-only accounts are under{' '}
+            <Link to="/buyers">Buyers</Link>. Rental equipment ads are under <Link to="/rentals">Rentals</Link>.
+          </p>
         </div>
       </header>
       {error && <p className="error">{error}</p>}
@@ -91,6 +94,7 @@ export function SellersPage() {
           <table className="data-table">
             <thead>
               <tr>
+                <th>Role</th>
                 <th>Name / Shop</th>
                 <th>Contact</th>
                 <th>City</th>
@@ -102,7 +106,10 @@ export function SellersPage() {
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td>
-                    <strong>{row.full_name ?? '—'}</strong>
+                    <span className="badge badge-seller">Seller</span>
+                  </td>
+                  <td>
+                    {row.full_name ?? '—'}
                     <br />
                     <span className="muted">{row.shop_name ?? '—'}</span>
                   </td>

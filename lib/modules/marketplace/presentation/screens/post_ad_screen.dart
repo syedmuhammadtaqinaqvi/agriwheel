@@ -1,226 +1,414 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/constants/pakistan_cities.dart';
+import '../../../../core/providers/auth_session_provider.dart';
+import '../../../../core/services/app_messenger.dart';
+import '../../../../core/services/home_refresh_bus.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/agri_network_image.dart';
-import '../../../../core/widgets/agri_primary_app_bar.dart';
+import '../../../../core/widgets/app_picker_field.dart';
+import '../../../../core/widgets/home_brand_header.dart';
 import '../../../../core/widgets/responsive_body.dart';
+import '../../../../features/listings/data/listing_media_repository.dart';
 import '../../../../features/listings/data/seller_listings_repository.dart';
 
 class PostAdScreen extends StatefulWidget {
-  const PostAdScreen({super.key});
+  const PostAdScreen({
+    super.key,
+    this.initialListingType = 'sale',
+    this.initialCategory = 'Tractor',
+    this.initialRentPeriod = 'month',
+  });
+
+  final String initialListingType;
+  final String initialCategory;
+  final String? initialRentPeriod;
 
   @override
   State<PostAdScreen> createState() => _PostAdScreenState();
 }
 
 class _PostAdScreenState extends State<PostAdScreen> {
-  String _category = 'Tractor';
-  final _price = TextEditingController(text: '3,450,000');
-  String _lacBadge = '34.5 Lac';
+  static const _categories = ['Truck', 'Tractor', 'Harvester', 'Trolley', 'Implement'];
+
+  late String _category;
+  late String _listingType;
+  late String _rentPeriod;
+  final _price = TextEditingController();
+  String _city = PakistanCities.defaultCity;
+  final _description = TextEditingController();
+  final _picker = ImagePicker();
+  final _photos = <_PickedPhoto>[];
   bool _publishing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _category = widget.initialCategory;
+    _listingType = widget.initialListingType;
+    _rentPeriod = widget.initialRentPeriod ?? 'month';
+    _price.text = _listingType == 'rent' ? '30,000' : '3,450,000';
+  }
 
   @override
   void dispose() {
     _price.dispose();
+    _description.dispose();
     super.dispose();
   }
 
-  void _updateLacBadge(String raw) {
-    final numeric = int.tryParse(raw.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-    setState(() {
-      if (numeric >= 10000000) {
-        _lacBadge = '${(numeric / 10000000).toStringAsFixed(2)} Crore';
-      } else if (numeric >= 100000) {
-        _lacBadge = '${(numeric / 100000).toStringAsFixed(1)} Lac';
-      } else {
-        _lacBadge = '$numeric PKR';
-      }
-    });
+  Future<void> _pickPhotos() async {
+    if (_photos.length >= ListingMediaRepository.maxPhotos) {
+      AppMessenger.info(context, 'Maximum ${ListingMediaRepository.maxPhotos} photos per listing.');
+      return;
+    }
+    final batch = await _picker.pickMultiImage(imageQuality: 90);
+    if (batch.isEmpty) return;
+    final room = ListingMediaRepository.maxPhotos - _photos.length;
+    for (final file in batch.take(room)) {
+      final preview = await file.readAsBytes();
+      setState(() => _photos.add(_PickedPhoto(file: file, preview: preview)));
+    }
+  }
+
+  void _removePhoto(int index) {
+    setState(() => _photos.removeAt(index));
   }
 
   Future<void> _publish() async {
+    final auth = context.read<AuthSessionProvider>();
+    final profile = auth.profile;
+    if (profile == null || !profile.isSeller) {
+      AppMessenger.info(context, 'Only seller accounts can post listings.', title: 'Seller only');
+      return;
+    }
+    if (_photos.isEmpty) {
+      AppMessenger.info(context, 'Add at least one photo of your machinery.');
+      return;
+    }
+  final price = num.tryParse(_price.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    if (price <= 0) {
+      AppMessenger.info(context, 'Enter a valid price.');
+      return;
+    }
+
     setState(() => _publishing = true);
     try {
-      final price = num.tryParse(_price.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-      const repo = SellerListingsRepository();
-      await repo.insertListing({
-        'title': '$_category listing',
+      final media = const ListingMediaRepository();
+      final urls = await media.uploadFromXFiles(_photos.map((p) => p.file).toList());
+      final titlePrefix = _listingType == 'rent' ? 'Rent: ' : '';
+      final desc = _description.text.trim();
+      await const SellerListingsRepository().insertListing({
+        'title': '$titlePrefix$_category listing',
         'category': _category,
         'price': price,
-        'city': 'Lahore',
-        'description': 'Posted from AgriWheel app',
-        'image_urls': <String>[],
+        'city': _city,
+        'description': desc.isEmpty ? 'Posted on AgriWheel' : desc,
+        'image_urls': urls,
+        'listing_type': _listingType,
+        if (_listingType == 'rent') 'rent_period': _rentPeriod,
       });
       if (!mounted) return;
-      setState(() => _publishing = false);
-      context.push(RouteNames.sellerMyAds);
+      HomeRefreshBus.instance.bump();
+      await AppMessenger.success(
+        context,
+        'Listing published with photos.',
+        onDismiss: () {
+          if (mounted) context.go(RouteNames.home);
+        },
+      );
     } catch (e) {
       if (!mounted) return;
-      setState(() => _publishing = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      AppMessenger.error(context, e.toString());
+    } finally {
+      if (mounted) setState(() => _publishing = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isRent = _listingType == 'rent';
+    final title = isRent ? 'Rent listing' : 'Post ad';
+
     return Scaffold(
-      appBar: AgriPrimaryAppBar(
-        showBack: true,
-        onBack: () => context.pop(),
-        trailingTitle: 'Post Ad',
-      ),
-      body: ResponsiveBody(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Machine Details', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.brand)),
-                Chip(label: const Text('STEP 1 OF 2'), backgroundColor: AppColors.brand, labelStyle: const TextStyle(color: Colors.white, fontSize: 11)),
-              ],
-            ),
-            Text('Provide accurate specs to connect with verified buyers.', style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Machinery Photos', style: Theme.of(context).textTheme.labelLarge),
-                const Text('1 / 15 Photos', style: TextStyle(fontSize: 12)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              children: [
-                _PhotoThumb(
-                  url:
-                      'https://lh3.googleusercontent.com/aida/ALJJyrDnBGzSAYbJCS41oMJWOw6bHl5xz8AqICVN9d_ue6OIFJtZn5BBVPvPTUgqjEkocyom8bM846lan2ZCvSy7Yig87aLnXNxowI66_HkrfkOd9jEXfIW7vQSH9WLE91-NwGSoSULFr-0auygvF57d_nVr325EtpGBhqR88QRfgfsUMaUGcHuR-WOBFJE9buno5J_upXzs2kKzIMTCq4WlUEgNYgfKOBR53tRqmDcEeTZQ',
-                ),
-                _AddPhotoTile(),
-                const _SlotTile(),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Category', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: ['Tractor', 'Harvester', 'Trolley', 'Implement'].map((c) {
-                return ChoiceChip(
-                  label: Text(c),
-                  selected: _category == c,
-                  onSelected: (_) => setState(() => _category = c),
-                  selectedColor: AppColors.secondaryContainer,
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            DropdownButtonFormField<String>(
-              value: 'millat-mf',
-              decoration: const InputDecoration(labelText: 'Brand / Make'),
-              items: const [
-                DropdownMenuItem(value: 'millat-mf', child: Text('Millat Tractors / Massey Ferguson')),
-                DropdownMenuItem(value: 'al-ghazi', child: Text('Al-Ghazi / New Holland')),
-              ],
-              onChanged: (_) {},
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(child: TextFormField(initialValue: '2022', decoration: const InputDecoration(labelText: 'Model Year'))),
-                const SizedBox(width: 8),
-                Expanded(child: TextFormField(initialValue: '450 hrs', decoration: const InputDecoration(labelText: 'Operating Hours'))),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Price (PKR)', style: Theme.of(context).textTheme.labelLarge),
-                Chip(label: Text(_lacBadge), backgroundColor: AppColors.secondaryContainer),
-              ],
-            ),
-            TextFormField(
-              controller: _price,
-              onChanged: _updateLacBadge,
-              decoration: const InputDecoration(prefixText: 'Rs '),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextFormField(
-              initialValue: 'Faisalabad, Punjab',
-              decoration: const InputDecoration(labelText: 'Location / City', prefixIcon: Icon(Icons.location_on)),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextFormField(
-              maxLines: 4,
-              initialValue: 'First owner, personal farm use in Faisalabad, 100% genuine condition, biometric available on spot.',
-              decoration: const InputDecoration(labelText: 'Description', alignLabelWithHint: true),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            SizedBox(
-              width: double.infinity,
-              height: AppSpacing.fieldHeight,
-              child: ElevatedButton.icon(
-                onPressed: _publishing ? null : _publish,
-                icon: Icon(_publishing ? Icons.hourglass_top : Icons.rocket_launch),
-                label: Text(_publishing ? 'Publishing...' : 'Publish Ad'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.secondaryContainer,
-                  foregroundColor: AppColors.brand,
+      backgroundColor: AppColors.screenMuted,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AnnotatedRegion(
+            value: AgriAppBarOverlay.style,
+            child: Material(
+              color: AppColors.headerNavy,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => context.pop(),
+                        icon: const Icon(Icons.arrow_back_rounded, color: AppColors.white),
+                      ),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            const Center(child: Text('100% Free Listing • Direct WhatsApp and Phone Inquiries', style: TextStyle(fontSize: 12))),
-          ],
-        ),
+          ),
+          Expanded(
+            child: ResponsiveBody(
+              safeTop: false,
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 32, top: AppSpacing.md),
+                children: [
+                  Text(
+                    'Machine details',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.actionBlue),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isRent
+                        ? 'List equipment for rent — photos help renters trust your ad.'
+                        : 'Add clear photos and price — buyers contact you on WhatsApp or phone.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Photos', style: Theme.of(context).textTheme.labelLarge),
+                      Text(
+                        '${_photos.length} / ${ListingMediaRepository.maxPhotos}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  GridView.count(
+                    crossAxisCount: 3,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    children: [
+                      ..._photos.asMap().entries.map((e) => _PhotoThumb(
+                            bytes: e.value.preview,
+                            cover: e.key == 0,
+                            onRemove: () => _removePhoto(e.key),
+                          )),
+                      if (_photos.length < ListingMediaRepository.maxPhotos)
+                        _AddPhotoTile(onTap: _publishing ? null : _pickPhotos),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text('Listing type', style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  _ChoiceRow(
+                    options: const ['sale', 'rent'],
+                    labels: const {'sale': 'For sale', 'rent': 'For rent'},
+                    selected: _listingType,
+                    onSelected: (v) {
+                      setState(() {
+                        _listingType = v;
+                        if (v == 'rent' && _price.text.replaceAll(RegExp(r'[^0-9]'), '').length > 6) {
+                          _price.text = '30,000';
+                        } else if (v == 'sale' && _price.text.replaceAll(RegExp(r'[^0-9]'), '').length < 7) {
+                          _price.text = '3,450,000';
+                        }
+                      });
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  if (isRent) ...[
+                    Text('Rent period', style: Theme.of(context).textTheme.labelLarge),
+                    const SizedBox(height: 8),
+                    _ChoiceRow(
+                      options: const ['day', 'week', 'month'],
+                      selected: _rentPeriod,
+                      onSelected: (v) => setState(() => _rentPeriod = v),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  Text('Category', style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  _ChoiceRow(
+                    options: _categories,
+                    selected: _category,
+                    onSelected: (v) => setState(() => _category = v),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: _price,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: isRent ? 'Rent (PKR)' : 'Price (PKR)',
+                      prefixText: 'Rs ',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  AppPickerField(
+                    label: 'City',
+                    value: _city,
+                    options: PakistanCities.all,
+                    prefixIcon: Icons.location_on_outlined,
+                    onChanged: (v) => setState(() => _city = v),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: _description,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Description',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  SizedBox(
+                    width: double.infinity,
+                    height: AppSpacing.fieldHeight,
+                    child: FilledButton(
+                      onPressed: _publishing ? null : _publish,
+                      child: Text(_publishing ? 'Uploading photos…' : 'Publish listing'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
+class _PickedPhoto {
+  const _PickedPhoto({required this.file, required this.preview});
+  final XFile file;
+  final Uint8List preview;
+}
+
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+    this.labels,
+  });
+
+  final List<String> options;
+  final Map<String, String>? labels;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: options.map((o) {
+        final sel = selected == o;
+        final label = labels?[o] ?? o;
+        return FilterChip(
+          label: Text(label),
+          selected: sel,
+          onSelected: (_) => onSelected(o),
+          selectedColor: AppColors.actionBlue,
+          checkmarkColor: AppColors.white,
+          labelStyle: TextStyle(
+            color: sel ? AppColors.white : AppColors.textPrimary,
+            fontWeight: FontWeight.w500,
+          ),
+          side: BorderSide(color: AppColors.textSecondary.withValues(alpha: 0.35)),
+        );
+      }).toList(),
+    );
+  }
+}
+
 class _PhotoThumb extends StatelessWidget {
-  const _PhotoThumb({required this.url});
-  final String url;
+  const _PhotoThumb({required this.bytes, required this.cover, required this.onRemove});
+
+  final Uint8List bytes;
+  final bool cover;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ClipRRect(borderRadius: BorderRadius.circular(12), child: AgriNetworkImage(imageUrl: url)),
-        const Positioned(top: 4, left: 4, child: Chip(label: Text('COVER', style: TextStyle(fontSize: 9)), padding: EdgeInsets.zero)),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.memory(bytes, fit: BoxFit.cover),
+        ),
+        if (cover)
+          Positioned(
+            top: 4,
+            left: 4,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.accentYellow,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Text('Cover', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w500)),
+            ),
+          ),
+        Positioned(
+          top: 0,
+          right: 0,
+          child: IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: onRemove,
+            icon: const Icon(Icons.close, size: 18, color: AppColors.white),
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.black45,
+            ),
+          ),
+        ),
       ],
     );
   }
 }
 
 class _AddPhotoTile extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(color: AppColors.surfaceLow, borderRadius: BorderRadius.circular(12)),
-      child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_a_photo), Text('Add More', style: TextStyle(fontSize: 11))]),
-    );
-  }
-}
-
-class _SlotTile extends StatelessWidget {
-  const _SlotTile();
+  const _AddPhotoTile({this.onTap});
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(color: AppColors.surfaceLow.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(12)),
-      child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.image), Text('Slot 3', style: TextStyle(fontSize: 10))]),
+    return Material(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_a_photo_outlined, color: AppColors.actionBlue),
+            SizedBox(height: 4),
+            Text('Add photos', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -8,10 +8,15 @@ export function EnvGuard({ children }: { children: React.ReactNode }) {
           <h1>Configuration required</h1>
           <p>{supabaseConfigError}</p>
           <pre className="env-hint">
-            {`Vercel → Settings → Environment Variables:
-SUPABASE_URL (or VITE_SUPABASE_URL)
-SUPABASE_ANON_KEY (or VITE_SUPABASE_ANON_KEY)
-Then Deployments → Redeploy.`}
+            {`Local:
+  cd admin
+  Copy-Item .env.example .env
+  VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — same as Flutter root .env
+
+Vercel:
+  SUPABASE_URL (or VITE_SUPABASE_URL)
+  SUPABASE_ANON_KEY (or VITE_SUPABASE_ANON_KEY)
+  Then redeploy.`}
           </pre>
         </div>
       </div>

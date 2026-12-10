@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart' show showAppBottomSheet;
 import '../../../../core/widgets/primary_button.dart';
 
 class MachineryFilterSheet extends StatefulWidget {
@@ -10,10 +11,9 @@ class MachineryFilterSheet extends StatefulWidget {
   final ValueChanged<int> onApply;
 
   static Future<void> show(BuildContext context, {required ValueChanged<int> onApply}) {
-    return showModalBottomSheet<void>(
-      context: context,
+    return showAppBottomSheet<void>(
+      context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => MachineryFilterSheet(onApply: onApply),
     );
   }

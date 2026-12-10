@@ -8,6 +8,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/providers/auth_session_provider.dart';
 import '../../../../core/services/app_prefs.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/services/app_messenger.dart';
 import '../../../../core/utils/auth_error_message.dart';
 import '../../../../core/widgets/auth_stack_app_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -57,14 +58,12 @@ class _SellerSignupScreenState extends State<SellerSignupScreen> {
       await AppPrefs.clearPendingSignupRole();
       if (!mounted) return;
       if (res.session == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Account created. If login fails, confirm your email (link opens agriwheel.vercel.app) or turn off “Confirm email” in Supabase for testing.',
-            ),
-            duration: Duration(seconds: 6),
-          ),
+        await AppMessenger.info(
+          context,
+          'Account created. If login fails, confirm your email or turn off Confirm email in Supabase for testing.',
+          title: 'Check your email',
         );
+        if (!mounted) return;
         context.go(RouteNames.login);
         return;
       }
@@ -74,7 +73,7 @@ class _SellerSignupScreenState extends State<SellerSignupScreen> {
       context.go(auth.postAuthRoute ?? RouteNames.sellerDealership);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyAuthError(e))));
+      AppMessenger.error(context, friendlyAuthError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

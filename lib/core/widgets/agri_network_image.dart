@@ -23,6 +23,9 @@ class AgriNetworkImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (imageUrl.trim().isEmpty) {
+      return const _ImagePlaceholder();
+    }
     final child = CachedNetworkImage(
       imageUrl: imageUrl,
       width: width,

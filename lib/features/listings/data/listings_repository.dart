@@ -1,5 +1,6 @@
 import '../../../core/supabase/supabase_client.dart';
 import '../domain/listing.dart';
+import 'listings_schema_support.dart';
 
 class ListingsFilter {
   const ListingsFilter({
@@ -11,6 +12,8 @@ class ListingsFilter {
     this.maxPrice,
     this.year,
     this.condition,
+    this.listingType,
+    this.featuredOnly,
   });
 
   final String? search;
@@ -21,6 +24,8 @@ class ListingsFilter {
   final num? maxPrice;
   final int? year;
   final String? condition;
+  final String? listingType;
+  final bool? featuredOnly;
 }
 
 class ListingsRepository {
@@ -30,25 +35,40 @@ class ListingsRepository {
     await supabase.from('listings').select('id').limit(1);
   }
 
-  Future<List<Listing>> fetchFeatured({int limit = 10}) async {
-    final data = await supabase
-        .from('listings')
-        .select()
-        .eq('status', 'active')
-        .eq('is_featured', true)
-        .order('created_at', ascending: false)
-        .limit(limit);
-    return _mapList(data);
+  Future<List<Listing>> fetchFeatured({int limit = 10, String? listingType}) async {
+    final hasTypeCol = await ListingsSchemaSupport.hasListingTypeColumn();
+    var query = supabase.from('listings').select().eq('status', 'active').eq('is_featured', true);
+    if (hasTypeCol && listingType != null && listingType.isNotEmpty) {
+      query = query.eq('listing_type', listingType);
+    }
+    final data = await query.order('created_at', ascending: false).limit(limit);
+    var list = _mapList(data);
+    if (!hasTypeCol) {
+      list = ListingsSchemaSupport.filterByListingType(
+        items: list,
+        listingType: listingType,
+        readType: (e) => e.listingType,
+      );
+    }
+    return list;
   }
 
-  Future<List<Listing>> fetchRecent({int limit = 20, int offset = 0}) async {
-    final data = await supabase
-        .from('listings')
-        .select()
-        .eq('status', 'active')
-        .order('created_at', ascending: false)
-        .range(offset, offset + limit - 1);
-    return _mapList(data);
+  Future<List<Listing>> fetchRecent({int limit = 20, int offset = 0, String? listingType}) async {
+    final hasTypeCol = await ListingsSchemaSupport.hasListingTypeColumn();
+    var query = supabase.from('listings').select().eq('status', 'active');
+    if (hasTypeCol && listingType != null && listingType.isNotEmpty) {
+      query = query.eq('listing_type', listingType);
+    }
+    final data = await query.order('created_at', ascending: false).range(offset, offset + limit - 1);
+    var list = _mapList(data);
+    if (!hasTypeCol) {
+      list = ListingsSchemaSupport.filterByListingType(
+        items: list,
+        listingType: listingType,
+        readType: (e) => e.listingType,
+      );
+    }
+    return list;
   }
 
   Future<Listing?> fetchById(String id) async {
@@ -63,6 +83,7 @@ class ListingsRepository {
   }
 
   Future<List<Listing>> search(ListingsFilter filter, {int limit = 20, int offset = 0}) async {
+    final hasTypeCol = await ListingsSchemaSupport.hasListingTypeColumn();
     var query = supabase.from('listings').select().eq('status', 'active');
     if (filter.category != null && filter.category!.isNotEmpty && filter.category != 'All') {
       query = query.ilike('category', '%${filter.category}%');
@@ -82,8 +103,22 @@ class ListingsRepository {
     if (filter.search != null && filter.search!.trim().isNotEmpty) {
       query = query.ilike('title', '%${filter.search!.trim()}%');
     }
+    if (hasTypeCol && filter.listingType != null && filter.listingType!.isNotEmpty) {
+      query = query.eq('listing_type', filter.listingType!);
+    }
+    if (filter.featuredOnly == true) {
+      query = query.eq('is_featured', true);
+    }
     final data = await query.order('created_at', ascending: false).range(offset, offset + limit - 1);
-    return _mapList(data);
+    var list = _mapList(data);
+    if (!hasTypeCol) {
+      list = ListingsSchemaSupport.filterByListingType(
+        items: list,
+        listingType: filter.listingType,
+        readType: (e) => e.listingType,
+      );
+    }
+    return list;
   }
 
   List<Listing> _mapList(List<dynamic> data) {

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/services/app_messenger.dart';
 import '../../../../core/utils/auth_error_message.dart';
 import '../../../../core/widgets/agri_emblem.dart';
 import '../../../../core/widgets/auth_stack_app_bar.dart';
@@ -35,13 +36,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     try {
       await _authRepo.resetPasswordForEmail(_emailCtrl.text);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password reset email sent. Check your inbox.')),
-      );
+      await AppMessenger.success(context, 'Password reset email sent. Check your inbox.');
       context.go(RouteNames.login);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyAuthError(e))));
+      AppMessenger.error(context, friendlyAuthError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

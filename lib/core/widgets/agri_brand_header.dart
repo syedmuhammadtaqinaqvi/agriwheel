@@ -28,7 +28,7 @@ class AgriAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
 
   static const SystemUiOverlayStyle overlayStyle = SystemUiOverlayStyle(
-    statusBarColor: AppColors.green,
+    statusBarColor: AppColors.headerNavy,
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
   );
@@ -91,7 +91,7 @@ class _BrandTitleRow extends StatelessWidget {
         );
     final brandStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
           color: Colors.white,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         );
 
     return Row(

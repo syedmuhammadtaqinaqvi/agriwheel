@@ -57,9 +57,20 @@ export function ConfirmEmailPage() {
       <div className="card login-card">
         <h1>{state === 'success' ? 'Email confirmed' : 'Confirmation failed'}</h1>
         {state === 'success' ? (
-          <p>Open the AgriWheel app and log in with your email and password.</p>
+          <>
+            <p>Open the AgriWheel app and log in with your email and password.</p>
+            <p className="muted">
+              Dev tip: with Confirm email OFF in Supabase, app sign-up skips this page and logs in immediately.
+            </p>
+          </>
         ) : (
-          <p className="error">{message}</p>
+          <>
+            <p className="error">{message}</p>
+            <p className="muted">
+              If you use Confirm email OFF locally, ignore this page unless testing email links. Check Authentication →
+              Users and profiles in Supabase if sign-up failed.
+            </p>
+          </>
         )}
       </div>
     </div>

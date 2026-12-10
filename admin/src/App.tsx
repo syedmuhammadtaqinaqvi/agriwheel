@@ -12,7 +12,7 @@ import { LoginPage } from './pages/LoginPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SellersPage } from './pages/SellersPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { UsersPage } from './pages/UsersPage';
+import { BuyersPage } from './pages/BuyersPage';
 
 export function App() {
   return (
@@ -26,9 +26,12 @@ export function App() {
           <Route element={<ProtectedAdmin />}>
             <Route element={<Layout />}>
               <Route path="/" element={<DashboardPage />} />
-              <Route path="/users" element={<UsersPage />} />
+              <Route path="/buyers" element={<BuyersPage />} />
+              <Route path="/users" element={<Navigate to="/buyers" replace />} />
               <Route path="/sellers" element={<SellersPage />} />
-              <Route path="/listings" element={<ListingsPage />} />
+              <Route path="/listings/for-sale" element={<ListingsPage mode="sale" />} />
+              <Route path="/rentals" element={<ListingsPage mode="rent" />} />
+              <Route path="/listings" element={<ListingsPage mode="all" />} />
               <Route path="/listings/:id" element={<ListingDetailPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>

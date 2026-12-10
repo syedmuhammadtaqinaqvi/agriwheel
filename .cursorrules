@@ -1,13 +1,13 @@
 # AgriWheel — Cursor rules
 
 ## Design system (strict)
-- Colors ONLY: Green #1B5E20, Yellow #FFC107, White #FFFFFF. No greys, gradients, or extra colors.
+- Primary palette: Navy header #2C3E75, Action blue #1E88E5, White #FFFFFF, Muted screen #F8F9FB, Text primary #1A1A1A, Text secondary #757575, Accent yellow #FFC107 (badges only).
 - Font: Poppins only (google_fonts). Sizes: title 22, heading 18, body 14, caption 12. Weights: regular + semibold only.
-- Buttons: full width height 52 radius 12 — Primary (green/white), Accent (yellow/green text), Secondary (white, 2px green border, green text). Small: height 40, radius 12 (inside cards only).
-- Inputs: outlined, green border, height 52, radius 12.
+- Buttons: full width height 52 radius 12 — Primary (blue/white), Accent (yellow/dark text), Secondary (white, 2px blue border, blue text). Small: height 40, radius 12 (inside cards only).
+- Inputs: outlined, blue focus border, height 52, radius 12.
 - Icons: Material Icons rounded/outlined, 24px.
 - Spacing: 8pt grid, 16px screen padding, card radius 12, 16px between cards. Use `AppListingCard` for listings.
-- Prices: green semibold, format `Rs 25,00,000` via `formatPakistanPrice`.
+- Prices: action blue semibold, format `Rs 25,00,000` via `formatPakistanPrice`; append rent period when `listing_type` is rent.
 - Every screen: loading, empty, and error states.
 
 ## Code

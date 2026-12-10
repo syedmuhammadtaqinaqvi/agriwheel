@@ -10,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/auth_stack_app_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/responsive_body.dart';
+import '../../../../core/services/app_messenger.dart';
 import '../../../../features/profile/data/profile_repository.dart';
 
 class SellerCnicScreen extends StatefulWidget {
@@ -43,7 +44,7 @@ class _SellerCnicScreenState extends State<SellerCnicScreen> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        AppMessenger.error(context, e.toString());
       }
     } finally {
       if (mounted) setState(() => _uploading = false);

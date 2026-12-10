@@ -29,4 +29,6 @@ export type ListingRow = {
   is_featured: boolean;
   created_at: string;
   image_urls: string[];
+  listing_type?: 'sale' | 'rent' | null;
+  rent_period?: 'day' | 'week' | 'month' | null;
 };

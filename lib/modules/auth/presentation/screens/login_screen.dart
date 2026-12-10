@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/providers/auth_session_provider.dart';
+import '../../../../core/services/app_messenger.dart';
 import '../../../../core/utils/auth_error_message.dart';
 import '../../../../core/widgets/agri_emblem.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -47,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
       context.go(next);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyAuthError(e))));
+      AppMessenger.error(context, friendlyAuthError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

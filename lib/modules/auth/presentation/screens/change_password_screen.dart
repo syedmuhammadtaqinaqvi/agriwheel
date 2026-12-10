@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/services/app_messenger.dart';
 import '../../../../core/utils/auth_error_message.dart';
 import '../../../../core/widgets/auth_stack_app_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -37,11 +38,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     try {
       await _authRepo.updatePassword(_newCtrl.text);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password changed successfully.')));
+      await AppMessenger.success(context, 'Password changed successfully.');
       context.pop();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyAuthError(e))));
+      AppMessenger.error(context, friendlyAuthError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

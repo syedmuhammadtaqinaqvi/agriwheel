@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/services/app_messenger.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/agri_network_image.dart';
 import '../../../../core/widgets/agri_primary_app_bar.dart';
@@ -52,7 +53,7 @@ class _SellerMyAdsScreenState extends State<SellerMyAdsScreen> {
   Future<void> _markSold(Listing listing) async {
     await _repo.markSold(listing.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Marked as sold.')));
+    AppMessenger.success(context, 'Marked as sold.');
     await _load();
   }
 

@@ -67,8 +67,13 @@ export function UsersPage() {
       <header className="page-header">
         <div>
           <h2 className="page-title">Users</h2>
-          <p className="page-lead">View, edit, and remove buyer and seller accounts.</p>
+          <p className="page-lead">
+            Buyers and sellers register in the mobile app only. Newest sign-ups appear first (Joined column).
+          </p>
         </div>
+        <button type="button" className="btn btn-sm btn-secondary" disabled={loading} onClick={() => load()}>
+          {loading ? 'Loading…' : 'Refresh'}
+        </button>
       </header>
       <div className="toolbar">
         <div className="tabs">
@@ -88,7 +93,14 @@ export function UsersPage() {
       {loading ? (
         <Loading />
       ) : filtered.length === 0 ? (
-        <EmptyState message={rows.length === 0 ? `No ${tab}s yet.` : 'No matches for your search.'} />
+        <EmptyState
+          message={rows.length === 0 ? `No ${tab}s yet.` : 'No matches for your search.'}
+          hint={
+            rows.length === 0
+              ? `Sign up in the AgriWheel app as a ${tab}, finish onboarding, then tap Refresh. Sellers also appear under Sellers.`
+              : undefined
+          }
+        />
       ) : (
         <div className="table-wrap">
           <table className="data-table">

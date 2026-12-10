@@ -22,8 +22,10 @@ import '../../modules/onboarding/presentation/screens/buyer_profile_screen.dart'
 import '../../modules/onboarding/presentation/screens/seller_cnic_screen.dart';
 import '../../modules/onboarding/presentation/screens/seller_dealership_screen.dart';
 import '../../modules/profile/presentation/screens/edit_profile_screen.dart';
-import '../../modules/profile/presentation/screens/profile_tab_screen.dart';
+import '../../features/listings/data/listings_repository.dart';
+import '../../modules/profile/presentation/screens/more_screen.dart';
 import '../../modules/profile/presentation/screens/saved_screen.dart';
+import '../../modules/seller/presentation/screens/my_ads_tab_screen.dart';
 import '../../modules/seller/presentation/screens/seller_my_ads_screen.dart';
 import '../../modules/shell/presentation/screens/main_shell_screen.dart';
 import '../../modules/splash/presentation/screens/splash_screen.dart';
@@ -114,8 +116,44 @@ GoRouter createAppRouter(AuthSessionProvider authProvider) {
       GoRoute(
         path: RouteNames.postAd,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (_, __) => const PostAdScreen(),
+        builder: (_, state) {
+          final extra = state.extra;
+          var listingType = 'sale';
+          var category = 'Tractor';
+          String? rentPeriod = 'month';
+          if (extra is Map) {
+            listingType = extra['listingType'] as String? ?? listingType;
+            category = extra['category'] as String? ?? category;
+            rentPeriod = extra['rentPeriod'] as String? ?? rentPeriod;
+          }
+          return PostAdScreen(
+            initialListingType: listingType,
+            initialCategory: category,
+            initialRentPeriod: rentPeriod,
+          );
+        },
       ),
+      GoRoute(
+        path: RouteNames.search,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, state) {
+          final extra = state.extra;
+          ListingsFilter filter = const ListingsFilter();
+          if (extra is Map) {
+            filter = ListingsFilter(
+              listingType: extra['listingType'] as String?,
+              category: extra['category'] as String?,
+              featuredOnly: extra['featuredOnly'] as bool?,
+              search: extra['search'] as String?,
+            );
+          } else if (extra is ListingsFilter) {
+            filter = extra;
+          }
+          return SearchScreen(initialFilter: filter);
+        },
+      ),
+      GoRoute(path: RouteNames.legacySearch, redirect: (_, __) => RouteNames.home),
+      GoRoute(path: RouteNames.profile, redirect: (_, __) => RouteNames.more),
       GoRoute(
         path: RouteNames.listingDetail,
         parentNavigatorKey: rootNavigatorKey,
@@ -153,9 +191,9 @@ GoRouter createAppRouter(AuthSessionProvider authProvider) {
         builder: (context, state, navigationShell) => MainShellScreen(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/app/home', builder: (_, __) => const HomeScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/app/search', builder: (_, __) => const SearchScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/app/my-ads', builder: (_, __) => const MyAdsTabScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/app/chats', builder: (_, __) => const ChatsListScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/app/profile', builder: (_, __) => const ProfileTabScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/app/more', builder: (_, __) => const MoreScreen())]),
         ],
       ),
     ],
