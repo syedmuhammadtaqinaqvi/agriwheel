@@ -119,7 +119,7 @@ GoRouter createAppRouter(AuthSessionProvider authProvider) {
         builder: (_, state) {
           final extra = state.extra;
           var listingType = 'sale';
-          var category = 'Tractor';
+          var category = 'Tractors';
           String? rentPeriod = 'month';
           if (extra is Map) {
             listingType = extra['listingType'] as String? ?? listingType;
@@ -143,6 +143,9 @@ GoRouter createAppRouter(AuthSessionProvider authProvider) {
             filter = ListingsFilter(
               listingType: extra['listingType'] as String?,
               category: extra['category'] as String?,
+              city: extra['city'] as String?,
+              locationMode: extra['locationMode'] as String? ?? 'all',
+              nearbyCity: extra['nearbyCity'] as String?,
               featuredOnly: extra['featuredOnly'] as bool?,
               search: extra['search'] as String?,
             );

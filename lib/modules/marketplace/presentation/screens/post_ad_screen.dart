@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/constants/machinery_categories.dart';
 import '../../../../core/constants/pakistan_cities.dart';
 import '../../../../core/providers/auth_session_provider.dart';
 import '../../../../core/services/app_messenger.dart';
@@ -23,7 +24,7 @@ class PostAdScreen extends StatefulWidget {
   const PostAdScreen({
     super.key,
     this.initialListingType = 'sale',
-    this.initialCategory = 'Tractor',
+    this.initialCategory = 'Tractors',
     this.initialRentPeriod = 'month',
   });
 
@@ -36,8 +37,6 @@ class PostAdScreen extends StatefulWidget {
 }
 
 class _PostAdScreenState extends State<PostAdScreen> {
-  static const _categories = ['Truck', 'Tractor', 'Harvester', 'Trolley', 'Implement'];
-
   late String _category;
   late String _listingType;
   late String _rentPeriod;
@@ -51,10 +50,16 @@ class _PostAdScreenState extends State<PostAdScreen> {
   @override
   void initState() {
     super.initState();
-    _category = widget.initialCategory;
+    _category = MachineryCategories.normalize(widget.initialCategory);
     _listingType = widget.initialListingType;
     _rentPeriod = widget.initialRentPeriod ?? 'month';
     _price.text = _listingType == 'rent' ? '30,000' : '3,450,000';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final profileCity = context.read<AuthSessionProvider>().profile?.city;
+      if (profileCity != null && profileCity.isNotEmpty) {
+        setState(() => _city = profileCity);
+      }
+    });
   }
 
   @override
@@ -246,12 +251,13 @@ class _PostAdScreenState extends State<PostAdScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                   ],
-                  Text('Category', style: Theme.of(context).textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                  _ChoiceRow(
-                    options: _categories,
-                    selected: _category,
-                    onSelected: (v) => setState(() => _category = v),
+                  AppPickerField(
+                    label: 'Category',
+                    value: _category,
+                    options: MachineryCategories.labels,
+                    sheetTitle: 'Machinery category',
+                    prefixIcon: Icons.category_outlined,
+                    onChanged: (v) => setState(() => _category = v),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   TextFormField(
