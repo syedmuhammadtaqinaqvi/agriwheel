@@ -1,5 +1,6 @@
 import '../../../core/supabase/supabase_client.dart';
 import '../domain/listing.dart';
+import 'listings_schema_support.dart';
 
 class SellerListingsRepository {
   const SellerListingsRepository();
@@ -12,7 +13,18 @@ class SellerListingsRepository {
   }
 
   Future<void> insertListing(Map<String, dynamic> row) async {
-    await supabase.from('listings').insert(row);
+    final hasTypeCol = await ListingsSchemaSupport.hasListingTypeColumn();
+    final payload = ListingsSchemaSupport.rowForInsert(row, hasListingTypeColumn: hasTypeCol);
+    try {
+      await supabase.from('listings').insert(payload);
+    } catch (e) {
+      if (!hasTypeCol && ListingsSchemaSupport.isMissingColumnError(e, 'listing_type')) {
+        final fallback = ListingsSchemaSupport.rowForInsert(row, hasListingTypeColumn: false);
+        await supabase.from('listings').insert(fallback);
+        return;
+      }
+      rethrow;
+    }
   }
 
   Future<void> updateListing(String id, Map<String, dynamic> row) async {

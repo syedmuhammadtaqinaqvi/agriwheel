@@ -7,8 +7,11 @@ abstract final class RouteNames {
   static const resetPassword = '/auth/reset-password';
   static const changePassword = '/auth/change-password';
   static const home = '/app/home';
-  static const search = '/app/search';
+  static const search = '/search';
+  static const legacySearch = '/app/search';
+  static const myAds = '/app/my-ads';
   static const chats = '/app/chats';
+  static const more = '/app/more';
   static const profile = '/app/profile';
 
   static const buyerSignup = '/auth/buyer-signup';

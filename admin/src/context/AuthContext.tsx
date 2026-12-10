@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadProfile = useCallback(async (userId: string) => {
+  const loadProfile = useCallback(async (userId: string): Promise<ProfileRow | null> => {
     const { data, error } = await supabase
       .from('profiles')
       .select('id, full_name, email, phone, city, role, shop_name, address, interests, is_verified, is_admin, created_at')
@@ -37,7 +37,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .maybeSingle();
 
     if (error) throw error;
-    setProfile(data as ProfileRow | null);
+    const row = (data ?? null) as ProfileRow | null;
+    setProfile(row);
+    return row;
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -75,7 +77,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) return error.message;
       if (!data.session) return 'No session returned.';
-      await loadProfile(data.session.user.id);
+      const row = await loadProfile(data.session.user.id);
+      if (!row) {
+        return (
+          'Profile missing after sign-in. Check Supabase Table Editor → profiles and run ' +
+          'supabase/schema.sql (handle_new_user trigger) or supabase/admin_rls_v2.sql.'
+        );
+      }
+      if (!row.is_admin) {
+        return 'This account is not an admin. Set profiles.is_admin = true (see supabase/promote_admin_user.sql).';
+      }
       return null;
     },
     [loadProfile],

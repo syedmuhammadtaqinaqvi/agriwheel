@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/constants/pakistan_cities.dart';
+import '../../../../core/services/app_messenger.dart';
+import '../../../../core/widgets/app_picker_field.dart';
 import '../../../../core/providers/auth_session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/auth_stack_app_bar.dart';
@@ -22,7 +25,7 @@ class _SellerDealershipScreenState extends State<SellerDealershipScreen> {
   final _shopCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
   final _repo = const ProfileRepository();
-  String _city = 'Lahore';
+  String _city = PakistanCities.defaultCity;
   bool _saving = false;
 
   @override
@@ -34,7 +37,7 @@ class _SellerDealershipScreenState extends State<SellerDealershipScreen> {
 
   Future<void> _continue() async {
     if (_shopCtrl.text.trim().isEmpty || _addressCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter shop name and address.')));
+      AppMessenger.info(context, 'Enter shop name and address.');
       return;
     }
     setState(() => _saving = true);
@@ -48,10 +51,16 @@ class _SellerDealershipScreenState extends State<SellerDealershipScreen> {
       final auth = context.read<AuthSessionProvider>();
       await auth.refreshProfile();
       if (!mounted) return;
-      context.push(RouteNames.sellerCnic);
+      await AppMessenger.success(
+        context,
+        'Shop profile saved. Optional: verify CNIC from More → Get Verified.',
+        onDismiss: () {
+          if (mounted) context.go(RouteNames.home);
+        },
+      );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      AppMessenger.error(context, e.toString());
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -82,17 +91,12 @@ class _SellerDealershipScreenState extends State<SellerDealershipScreen> {
               decoration: const InputDecoration(labelText: 'Shop / Dealer Name', prefixIcon: Icon(Icons.domain)),
             ),
             const SizedBox(height: AppSpacing.md),
-            DropdownButtonFormField<String>(
+            AppPickerField(
+              label: 'City',
               value: _city,
-              decoration: const InputDecoration(labelText: 'City', prefixIcon: Icon(Icons.location_on)),
-              items: const [
-                DropdownMenuItem(value: 'Lahore', child: Text('Lahore')),
-                DropdownMenuItem(value: 'Faisalabad', child: Text('Faisalabad')),
-                DropdownMenuItem(value: 'Multan', child: Text('Multan')),
-                DropdownMenuItem(value: 'Sargodha', child: Text('Sargodha')),
-                DropdownMenuItem(value: 'Karachi', child: Text('Karachi')),
-              ],
-              onChanged: (v) => setState(() => _city = v ?? _city),
+              options: PakistanCities.all,
+              prefixIcon: Icons.location_on,
+              onChanged: (v) => setState(() => _city = v),
             ),
             const SizedBox(height: AppSpacing.md),
             TextFormField(

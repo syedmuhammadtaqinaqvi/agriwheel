@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/services/app_messenger.dart';
 import '../../../../core/widgets/auth_stack_app_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/responsive_body.dart';
@@ -35,10 +36,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     await Future<void>.delayed(const Duration(milliseconds: 800));
     if (!mounted) return;
     setState(() => _loading = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Password updated. Please log in with your new password.')),
+    await AppMessenger.success(
+      context,
+      'Password updated. Please log in with your new password.',
+      onDismiss: () {
+        if (mounted) context.go(RouteNames.login);
+      },
     );
-    context.go(RouteNames.login);
   }
 
   @override

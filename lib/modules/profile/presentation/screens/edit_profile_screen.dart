@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_spacing.dart';
-import '../../../../core/widgets/agri_network_image.dart';
+import '../../../../core/services/app_messenger.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/agri_network_image.dart';
+import '../../../../core/widgets/app_picker_field.dart';
 import '../../../../core/widgets/edit_profile_app_bar.dart';
 import '../../../auth/domain/auth_session.dart';
 import '../widgets/profile_form_field.dart';
@@ -24,7 +26,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _address;
   late String _city;
   bool _saving = false;
-  OverlayEntry? _toastEntry;
 
   static const _cities = [
     'Sargodha, Punjab',
@@ -51,57 +52,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   void dispose() {
-    _removeToast();
     _name.dispose();
     _dealer.dispose();
     _address.dispose();
     super.dispose();
-  }
-
-  void _removeToast() {
-    _toastEntry?.remove();
-    _toastEntry = null;
-  }
-
-  void _showToast(String message) {
-    _removeToast();
-    final overlay = Overlay.of(context);
-    _toastEntry = OverlayEntry(
-      builder: (ctx) => Positioned(
-        top: MediaQuery.of(ctx).padding.top + 72,
-        left: 24,
-        right: 24,
-        child: Material(
-          color: Colors.transparent,
-          child: Center(
-            child: AnimatedOpacity(
-              opacity: 1,
-              duration: const Duration(milliseconds: 200),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: AppColors.secondaryContainer,
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 12)],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.check_circle, size: 18, color: AppColors.onSurface),
-                    const SizedBox(width: 6),
-                    Flexible(child: Text(message, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    overlay.insert(_toastEntry!);
-    Future<void>.delayed(const Duration(milliseconds: 2800), () {
-      if (mounted) _removeToast();
-    });
   }
 
   Future<void> _save() async {
@@ -116,11 +70,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
     if (!mounted) return;
     setState(() => _saving = false);
-    _showToast('Profile details updated successfully!');
+    AppMessenger.success(context, 'Profile details updated successfully!');
   }
 
   void _onPhotoTap() {
-    _showToast('Photo selected! Tap save to apply.');
+    AppMessenger.info(context, 'Photo selected! Tap save to apply.');
   }
 
   @override
@@ -196,17 +150,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   const SizedBox(height: AppSpacing.md),
                   ProfileLockedPhoneField(phone: session.phone),
                   const SizedBox(height: AppSpacing.md),
-                  ProfileFormField(
+                  AppPickerField(
                     label: 'City / District',
-                    icon: Icons.location_on,
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        isExpanded: true,
-                        value: _city,
-                        items: _cities.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                        onChanged: (v) => setState(() => _city = v ?? _city),
-                      ),
-                    ),
+                    value: _city,
+                    options: _cities,
+                    prefixIcon: Icons.location_on,
+                    sheetTitle: 'City / District',
+                    onChanged: (v) => setState(() => _city = v),
                   ),
                   if (isSeller) ...[
                     const SizedBox(height: AppSpacing.md),

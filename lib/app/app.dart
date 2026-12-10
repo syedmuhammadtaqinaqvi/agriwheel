@@ -28,6 +28,14 @@ class _AgriWheelAppState extends State<AgriWheelApp> {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         routerConfig: _router,
+        builder: (context, child) {
+          final system = MediaQuery.textScalerOf(context);
+          final factor = (system.scale(14) / 14).clamp(0.85, 1.15) * 0.95;
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(factor)),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
       ),
     );
   }

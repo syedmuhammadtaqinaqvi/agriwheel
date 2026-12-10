@@ -13,26 +13,29 @@ class AppListingCard extends StatelessWidget {
     required this.price,
     required this.imageUrl,
     required this.subtitle,
+    this.priceLabel,
     this.featured = false,
+    this.listingTypeLabel,
     this.onTap,
   });
 
   final String title;
   final num price;
+  final String? priceLabel;
   final String imageUrl;
   final String subtitle;
   final bool featured;
+  final String? listingTypeLabel;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final displayPrice = priceLabel ?? formatPakistanPrice(price);
     return Material(
       color: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
-        side: const BorderSide(color: AppColors.green, width: 1.5),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.radiusXl)),
       clipBehavior: Clip.antiAlias,
+      elevation: 0,
       child: InkWell(
         onTap: onTap,
         child: Column(
@@ -51,11 +54,23 @@ class AppListingCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.yellow,
+                        color: AppColors.accentYellow,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.green, width: 1),
                       ),
-                      child: const Text('Featured', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.green)),
+                      child: const Text('Featured', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                    ),
+                  ),
+                if (listingTypeLabel != null)
+                  Positioned(
+                    top: AppSpacing.sm,
+                    right: AppSpacing.sm,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.actionBlue,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(listingTypeLabel!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.white)),
                     ),
                   ),
               ],
@@ -65,11 +80,25 @@ class AppListingCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 15,
+                        ),
+                  ),
                   const SizedBox(height: AppSpacing.xs),
-                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
                   const SizedBox(height: AppSpacing.sm),
-                  Text(formatPakistanPrice(price), style: Theme.of(context).textTheme.labelLarge),
+                  Text(
+                    displayPrice,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: AppColors.actionBlue,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
                 ],
               ),
             ),

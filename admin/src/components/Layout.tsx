@@ -2,12 +2,30 @@ import { NavLink, Outlet } from 'react-router-dom';
 
 import { useAuth } from '../context/AuthContext';
 
-const nav = [
-  { to: '/', label: 'Dashboard', end: true },
-  { to: '/users', label: 'Users' },
-  { to: '/sellers', label: 'Sellers' },
-  { to: '/listings', label: 'Listings' },
-  { to: '/settings', label: 'Settings' },
+const navSections = [
+  {
+    title: 'Overview',
+    items: [{ to: '/', label: 'Dashboard', end: true }],
+  },
+  {
+    title: 'People',
+    items: [
+      { to: '/buyers', label: 'Buyers', end: true },
+      { to: '/sellers', label: 'Sellers', end: true },
+    ],
+  },
+  {
+    title: 'Marketplace',
+    items: [
+      { to: '/listings/for-sale', label: 'For sale', end: true },
+      { to: '/rentals', label: 'Rentals', end: true },
+      { to: '/listings', label: 'All listings', end: true },
+    ],
+  },
+  {
+    title: 'System',
+    items: [{ to: '/settings', label: 'Settings', end: true }],
+  },
 ];
 
 export function Layout() {
@@ -22,15 +40,20 @@ export function Layout() {
           <span className="sidebar-tag">Admin</span>
         </div>
         <nav className="sidebar-nav">
-          {nav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) => (isActive ? 'sidebar-link active' : 'sidebar-link')}
-            >
-              {item.label}
-            </NavLink>
+          {navSections.map((section) => (
+            <div key={section.title} className="sidebar-section">
+              <p className="sidebar-section-title">{section.title}</p>
+              {section.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) => (isActive ? 'sidebar-link active' : 'sidebar-link')}
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="sidebar-foot">

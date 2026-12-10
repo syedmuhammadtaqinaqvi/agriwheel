@@ -43,6 +43,8 @@ create table public.listings (
   description text,
   image_urls text[] not null default '{}',
   status text not null default 'active' check (status in ('active','sold')),
+  listing_type text not null default 'sale' check (listing_type in ('sale', 'rent')),
+  rent_period text check (rent_period is null or rent_period in ('day', 'week', 'month')),
   is_featured boolean not null default false,
   created_at timestamptz not null default now()
 );

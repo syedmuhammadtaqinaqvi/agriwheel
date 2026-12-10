@@ -23,7 +23,7 @@ npm run dev
 
 Copy **SUPABASE_URL** and **SUPABASE_ANON_KEY** from Flutter `.env` → `VITE_SUPABASE_*`.
 
-See [LOCALHOST_TEST.md](./LOCALHOST_TEST.md) before deploying.
+See [SUPABASE_LOCAL.md](./SUPABASE_LOCAL.md) and [LOCALHOST_TEST.md](./LOCALHOST_TEST.md) before deploying.
 
 ## Deploy to Vercel (free)
 

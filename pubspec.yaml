@@ -60,16 +60,16 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: assests/app_icon.png
-  adaptive_icon_background: "#1B5E20"
+  adaptive_icon_background: "#2C3E75"
   adaptive_icon_foreground: assests/app_icon.png
   adaptive_icon_foreground_inset: 0
   remove_alpha_ios: true
 
 flutter_native_splash:
-  color: "#1B5E20"
+  color: "#2C3E75"
   image: assests/app_icon.png
   android_12:
-    color: "#1B5E20"
+    color: "#2C3E75"
     image: assests/app_icon.png
 
 # For information on the generic Dart part of this file, see the
@@ -87,13 +87,6 @@ flutter:
     - .env
     - assests/app_icon.png
     - assets/images/logo.png
-
-  fonts:
-    - family: Poppins
-      fonts:
-        - asset: assets/fonts/Poppins-Regular.ttf
-        - asset: assets/fonts/Poppins-SemiBold.ttf
-          weight: 600
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

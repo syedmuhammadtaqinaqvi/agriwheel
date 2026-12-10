@@ -52,7 +52,7 @@ class _SplashScreenState extends State<SplashScreen> {
     final logoSize = (shortest * 0.3).clamp(104.0, 128.0);
 
     return Scaffold(
-      backgroundColor: AppColors.green,
+      backgroundColor: AppColors.headerNavy,
       body: SafeArea(
         child: SizedBox.expand(
           child: Column(

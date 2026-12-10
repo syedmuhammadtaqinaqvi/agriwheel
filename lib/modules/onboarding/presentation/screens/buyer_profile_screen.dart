@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/constants/pakistan_cities.dart';
+import '../../../../core/services/app_messenger.dart';
+import '../../../../core/widgets/app_picker_field.dart';
 import '../../../../core/providers/auth_session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/auth_stack_app_bar.dart';
@@ -20,24 +23,13 @@ class BuyerProfileScreen extends StatefulWidget {
 
 class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
   final _repo = const ProfileRepository();
-  String _city = 'Lahore';
+  String _city = PakistanCities.defaultCity;
   final _interests = <String>{'Tractor'};
   bool _saving = false;
 
-  static const _cities = [
-    'Lahore',
-    'Faisalabad',
-    'Multan',
-    'Rahim Yar Khan',
-    'Hyderabad',
-    'Sargodha',
-    'Islamabad',
-    'Karachi',
-  ];
-
   Future<void> _save({bool skipOptional = false}) async {
     if (_interests.isEmpty && !skipOptional) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pick at least one interest or skip for now.')));
+      AppMessenger.info(context, 'Pick at least one interest or tap Skip for now.');
       return;
     }
     if (skipOptional && _interests.isEmpty) {
@@ -53,7 +45,7 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
       context.go(RouteNames.home);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      AppMessenger.error(context, e.toString());
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -79,11 +71,12 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
             const SizedBox(height: AppSpacing.lg),
             Text('Select Your City', style: Theme.of(context).textTheme.labelLarge),
             const SizedBox(height: AppSpacing.xs),
-            DropdownButtonFormField<String>(
+            AppPickerField(
+              label: 'Select your city',
               value: _city,
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.pin_drop)),
-              items: _cities.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-              onChanged: (v) => setState(() => _city = v ?? _city),
+              options: PakistanCities.all,
+              prefixIcon: Icons.pin_drop,
+              onChanged: (v) => setState(() => _city = v),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text('What are you looking to buy?', style: Theme.of(context).textTheme.labelLarge),

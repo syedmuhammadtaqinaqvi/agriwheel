@@ -76,5 +76,17 @@ class ChatThread {
       priceHint: 'New Tool',
       category: 'buying',
     ),
+    ChatThread(
+      id: 'rent-flatbed',
+      name: 'Punjab Haulage Co.',
+      initials: 'PH',
+      timeLabel: 'Today',
+      snippet: 'Flatbed truck available Rs 25,000 / month in Lahore.',
+      machineryTag: 'Hino 500 Flatbed',
+      priceHint: 'Rent',
+      category: 'renting',
+      unreadCount: 1,
+      dealer: true,
+    ),
   ];
 }

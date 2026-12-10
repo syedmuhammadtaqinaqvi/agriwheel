@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/services/app_messenger.dart';
 import '../../../../core/services/app_prefs.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -20,9 +21,7 @@ class _ChooseRoleScreenState extends State<ChooseRoleScreen> {
 
   Future<void> _continue() async {
     if (_role == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select buyer or seller to continue.')),
-      );
+      AppMessenger.info(context, 'Select buyer or seller to continue.');
       return;
     }
     await AppPrefs.setPendingSignupRole(_role!);
