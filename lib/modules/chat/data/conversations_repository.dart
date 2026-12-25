@@ -9,38 +9,48 @@ class ConversationsRepository {
   /// Fetch all conversations for the current user with participant and listing details
   Future<List<Conversation>> fetchUserConversations(String userId) async {
     try {
+      // Check if any conversations exist first
+      final checkData = await supabase
+          .from('conversations')
+          .select('id')
+          .or('buyer_id.eq.$userId,seller_id.eq.$userId')
+          .limit(1);
+
+      if (checkData.isEmpty) {
+        debugPrint('No conversations found for user: $userId');
+        return [];
+      }
+
+      // Fetch with full details
       final data = await supabase
           .from('conversations')
           .select('''
             *,
             listing:listings!inner(id, title, price, image_urls),
             buyer_profile:profiles!conversations_buyer_id_fkey(id, full_name, avatar_url, is_verified, role),
-            seller_profile:profiles!conversations_seller_id_fkey(id, full_name, avatar_url, is_verified, role)
+            seller_profile:profiles!conversations_seller_id_fkey(id, full_name, shop_name, avatar_url, is_verified, role)
           ''')
           .or('buyer_id.eq.$userId,seller_id.eq.$userId')
-          .order('updated_at', ascending: false);
+          .order('created_at', ascending: false)
+          .limit(100);
+
+      debugPrint('Found ${data.length} conversations');
 
       return data.map<Conversation>((row) {
         final map = Map<String, dynamic>.from(row);
         final buyerId = map['buyer_id'] as String;
-        final sellerId = map['seller_id'] as String;
         final isCurrentUserBuyer = userId == buyerId;
-
-        // Get the other participant's profile
         final otherProfile = isCurrentUserBuyer ? map['seller_profile'] : map['buyer_profile'];
-        
-        // Count unread messages for this conversation
-        // Note: This is done in a separate query for simplicity, could be optimized with a subquery
         
         return Conversation.fromMap({
           ...map,
           'other_profile': otherProfile,
-          'unread_count': 0, // Will be fetched separately or via real-time subscription
+          'unread_count': 0,
         }, currentUserId: userId);
       }).toList();
     } catch (e) {
-      debugPrint('Error fetching conversations: $e');
-      rethrow;
+      debugPrint('❌ Error fetching conversations: $e');
+      return [];
     }
   }
 
@@ -70,6 +80,8 @@ class ConversationsRepository {
     required String sellerId,
   }) async {
     try {
+      debugPrint('🔍 Looking for conversation: listing=$listingId, buyer=$buyerId, seller=$sellerId');
+
       // First, try to find existing conversation
       final existing = await supabase
           .from('conversations')
@@ -77,13 +89,14 @@ class ConversationsRepository {
             *,
             listing:listings!inner(id, title, price, image_urls),
             buyer_profile:profiles!conversations_buyer_id_fkey(id, full_name, avatar_url, is_verified, role),
-            seller_profile:profiles!conversations_seller_id_fkey(id, full_name, avatar_url, is_verified, role)
+            seller_profile:profiles!conversations_seller_id_fkey(id, full_name, shop_name, avatar_url, is_verified, role)
           ''')
           .eq('listing_id', listingId)
           .eq('buyer_id', buyerId)
           .maybeSingle();
 
       if (existing != null) {
+        debugPrint('✅ Found existing conversation');
         final map = Map<String, dynamic>.from(existing);
         final otherProfile = map['seller_profile'];
         return Conversation.fromMap({
@@ -94,6 +107,7 @@ class ConversationsRepository {
       }
 
       // Create new conversation
+      debugPrint('➕ Creating new conversation');
       final newConversation = await supabase
           .from('conversations')
           .insert({
@@ -105,10 +119,11 @@ class ConversationsRepository {
             *,
             listing:listings!inner(id, title, price, image_urls),
             buyer_profile:profiles!conversations_buyer_id_fkey(id, full_name, avatar_url, is_verified, role),
-            seller_profile:profiles!conversations_seller_id_fkey(id, full_name, avatar_url, is_verified, role)
+            seller_profile:profiles!conversations_seller_id_fkey(id, full_name, shop_name, avatar_url, is_verified, role)
           ''')
           .single();
 
+      debugPrint('✅ Created new conversation');
       final map = Map<String, dynamic>.from(newConversation);
       final otherProfile = map['seller_profile'];
       return Conversation.fromMap({
@@ -117,7 +132,7 @@ class ConversationsRepository {
         'unread_count': 0,
       }, currentUserId: buyerId);
     } catch (e) {
-      debugPrint('Error getting/creating conversation: $e');
+      debugPrint('❌ Error getting/creating conversation: $e');
       rethrow;
     }
   }
@@ -131,7 +146,7 @@ class ConversationsRepository {
             *,
             listing:listings!inner(id, title, price, image_urls),
             buyer_profile:profiles!conversations_buyer_id_fkey(id, full_name, avatar_url, is_verified, role),
-            seller_profile:profiles!conversations_seller_id_fkey(id, full_name, avatar_url, is_verified, role)
+            seller_profile:profiles!conversations_seller_id_fkey(id, full_name, shop_name, avatar_url, is_verified, role)
           ''')
           .eq('id', conversationId)
           .maybeSingle();
@@ -173,7 +188,7 @@ class ConversationsRepository {
       });
     } catch (e) {
       debugPrint('Error marking conversation as read: $e');
-      rethrow;
+      // Don't throw - this is not critical
     }
   }
 

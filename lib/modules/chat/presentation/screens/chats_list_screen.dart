@@ -25,6 +25,7 @@ class ChatsListScreenState extends State<ChatsListScreen> {
   int _tabIndex = 0;
   final _search = TextEditingController();
   ChatProvider? _chatProvider;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -37,7 +38,12 @@ class ChatsListScreenState extends State<ChatsListScreen> {
   void _initChatProvider() {
     final auth = context.read<AuthSessionProvider>();
     final userId = auth.session?.user.id;
-    if (userId == null) return;
+    if (userId == null) {
+      setState(() {
+        _errorMessage = 'Not logged in';
+      });
+      return;
+    }
 
     _chatProvider = ChatProvider(
       userId: userId,
@@ -102,6 +108,19 @@ class ChatsListScreenState extends State<ChatsListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 48, color: AppColors.textSecondary),
+            const SizedBox(height: 16),
+            Text(_errorMessage!, style: const TextStyle(color: AppColors.textSecondary)),
+          ],
+        ),
+      );
+    }
+
     if (_chatProvider == null) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -110,6 +129,7 @@ class ChatsListScreenState extends State<ChatsListScreen> {
       listenable: _chatProvider!,
       builder: (context, _) {
         final conversations = _getFilteredConversations();
+        final isLoading = _chatProvider!.loading;
 
         return SafeArea(
           top: false,
@@ -128,35 +148,40 @@ class ChatsListScreenState extends State<ChatsListScreen> {
                   MarketTabItem(label: 'Renting'),
                 ],
               ),
-              Expanded(
-                child: conversations.isEmpty
-                    ? _EmptyChats(onExplore: () => context.go(RouteNames.home))
-                    : RefreshIndicator(
-                        onRefresh: _refresh,
-                        child: ListView(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.shellBottomInset),
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(AppSpacing.margin),
-                              child: TextField(
-                                controller: _search,
-                                onChanged: (_) => setState(() {}),
-                                decoration: const InputDecoration(
-                                  hintText: 'Search buyers, dealers or machinery...',
-                                  prefixIcon: Icon(Icons.search),
+              if (isLoading && conversations.isEmpty)
+                const Expanded(
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else
+                Expanded(
+                  child: conversations.isEmpty
+                      ? _EmptyChats(onExplore: () => context.go(RouteNames.home))
+                      : RefreshIndicator(
+                          onRefresh: _refresh,
+                          child: ListView(
+                            padding: const EdgeInsets.only(bottom: AppSpacing.shellBottomInset),
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.all(AppSpacing.margin),
+                                child: TextField(
+                                  controller: _search,
+                                  onChanged: (_) => setState(() {}),
+                                  decoration: const InputDecoration(
+                                    hintText: 'Search buyers, dealers or machinery...',
+                                    prefixIcon: Icon(Icons.search),
+                                  ),
                                 ),
                               ),
-                            ),
-                            ...conversations.map(
-                              (c) => _ChatRow(
-                                conversation: c,
-                                onTap: () => context.push(RouteNames.chatThread, extra: c),
+                              ...conversations.map(
+                                (c) => _ChatRow(
+                                  conversation: c,
+                                  onTap: () => context.push(RouteNames.chatThread, extra: c),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-              ),
+                ),
             ],
           ),
         );
