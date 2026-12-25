@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/providers/auth_session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/agri_network_image.dart';
 import '../../../../core/widgets/agri_primary_app_bar.dart';
@@ -13,6 +16,7 @@ import '../../../../core/widgets/responsive_body.dart';
 import '../../../../features/favorites/data/favorites_repository.dart';
 import '../../../../features/listings/data/listings_repository.dart';
 import '../../../../features/listings/domain/listing.dart';
+import '../../../chat/data/conversations_repository.dart';
 import '../../domain/listing_model.dart';
 
 class ListingDetailScreen extends StatefulWidget {
@@ -28,9 +32,11 @@ class ListingDetailScreen extends StatefulWidget {
 class _ListingDetailScreenState extends State<ListingDetailScreen> {
   final _listingsRepo = const ListingsRepository();
   final _favRepo = const FavoritesRepository();
+  final _conversationsRepo = const ConversationsRepository();
   Listing? _listing;
   bool _loading = false;
   bool _favorite = false;
+  bool _startingChat = false;
   String? _error;
 
   @override
@@ -101,6 +107,50 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     if (phone == null || phone.isEmpty) return;
     final uri = Uri.parse('tel:$phone');
     if (await canLaunchUrl(uri)) await launchUrl(uri);
+  }
+
+  Future<void> _startChat() async {
+    final listing = _listing;
+    if (listing == null) return;
+
+    final auth = context.read<AuthSessionProvider>();
+    final currentUserId = auth.session?.user.id;
+    if (currentUserId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please log in to start a chat')),
+      );
+      return;
+    }
+
+    // Don't allow seller to chat with themselves
+    if (currentUserId == listing.sellerId) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You cannot chat with yourself')),
+      );
+      return;
+    }
+
+    setState(() => _startingChat = true);
+
+    try {
+      final conversation = await _conversationsRepo.getOrCreateConversation(
+        listingId: listing.id,
+        buyerId: currentUserId,
+        sellerId: listing.sellerId,
+      );
+
+      if (!mounted) return;
+      context.push(RouteNames.chatThread, extra: conversation);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to start chat: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _startingChat = false);
+      }
+    }
   }
 
   @override
@@ -176,7 +226,13 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 padding: const EdgeInsets.all(AppSpacing.margin),
                 child: Row(
                   children: [
-                    Expanded(child: AppButton(label: 'Chat', variant: AppButtonVariant.secondary, onPressed: () {})),
+                    Expanded(
+                      child: AppButton(
+                        label: _startingChat ? 'Starting...' : 'Chat',
+                        variant: AppButtonVariant.secondary,
+                        onPressed: _startingChat ? null : _startChat,
+                      ),
+                    ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: AppButton(

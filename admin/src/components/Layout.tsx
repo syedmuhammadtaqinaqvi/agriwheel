@@ -23,6 +23,10 @@ const navSections = [
     ],
   },
   {
+    title: 'Communication',
+    items: [{ to: '/chats', label: 'Chats', end: true }],
+  },
+  {
     title: 'System',
     items: [{ to: '/settings', label: 'Settings', end: true }],
   },
