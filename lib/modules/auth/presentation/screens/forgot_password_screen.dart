@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/services/app_messenger.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/auth_error_message.dart';
-import '../../../../core/widgets/agri_emblem.dart';
 import '../../../../core/widgets/auth_stack_app_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/responsive_body.dart';
@@ -56,7 +57,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: ListView(
             children: [
               const SizedBox(height: AppSpacing.lg),
-              const Center(child: AgriEmblem(size: 56)),
+              Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    AppAssets.appIcon,
+                    width: 72,
+                    height: 72,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Icon(Icons.agriculture, size: 72, color: AppColors.brand),
+                  ),
+                ),
+              ),
               const SizedBox(height: AppSpacing.md),
               Text('Reset your password', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: AppSpacing.xs),

@@ -3,11 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/providers/auth_session_provider.dart';
 import '../../../../core/services/app_messenger.dart';
 import '../../../../core/utils/auth_error_message.dart';
-import '../../../../core/widgets/agri_emblem.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/responsive_body.dart';
@@ -67,7 +67,16 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 Column(
                   children: [
-                    const AgriEmblem(size: 64),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.asset(
+                        AppAssets.appIcon,
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(Icons.agriculture, size: 80, color: AppColors.brand),
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.sm),
                     Text('AgriWheel', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.brand)),
                     const SizedBox(height: 4),
