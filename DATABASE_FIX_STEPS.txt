@@ -1,0 +1,33 @@
+🔧 HOW TO FIX THE CHAT LOADING ISSUE
+
+STEP 1: Apply Database Migration
+--------------------------------
+1. Open Supabase Dashboard: https://supabase.com/dashboard
+2. Select your project
+3. Click "SQL Editor" in left sidebar
+4. Click "New Query"
+5. Open file: supabase/migrations/COPY_PASTE_THIS.sql
+6. Copy ALL the SQL (Ctrl+A, Ctrl+C)
+7. Paste into Supabase SQL Editor (Ctrl+V)
+8. Click "RUN" button (or press F5)
+9. Wait for "Success. No rows returned" message
+
+STEP 2: Restart the App
+-----------------------
+After SQL runs successfully:
+1. Stop the Flutter app (press 'q' in terminal)
+2. Run: flutter clean
+3. Run: flutter run --release
+
+WHAT THIS FIXES:
+- Adds missing columns (updated_at, delivered_at, read_at)
+- Creates functions for unread counts
+- Creates triggers to update conversation timestamps
+- Adds indexes for fast queries
+- Stops the infinite loading spinner
+
+VERIFY IT WORKS:
+- Chat tab should load instantly (no spinner)
+- Should show "No conversations yet" if empty
+- Or show list of conversations if any exist
+- Admin panel already works (web/admin works fine)

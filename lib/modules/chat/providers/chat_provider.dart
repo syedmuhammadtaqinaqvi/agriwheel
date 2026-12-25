@@ -29,7 +29,21 @@ class ChatProvider extends ChangeNotifier {
   int get totalUnreadCount => _totalUnreadCount;
 
   Future<void> _init() async {
-    await refreshConversations();
+    try {
+      // Add timeout to prevent infinite loading
+      await refreshConversations().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {
+          debugPrint('⚠️ Chat initialization timed out - continuing anyway');
+          _loading = false;
+          notifyListeners();
+        },
+      );
+    } catch (e) {
+      debugPrint('❌ Error initializing chat: $e');
+      _loading = false;
+      notifyListeners();
+    }
   }
 
   /// Refresh all conversations
@@ -40,16 +54,21 @@ class ChatProvider extends ChangeNotifier {
     try {
       _conversations = await conversationsRepo.fetchUserConversations(userId);
       
-      // Fetch unread counts
-      final unreadCounts = await conversationsRepo.fetchUnreadCounts(userId);
-      _conversations = _conversations.map((conv) {
-        final count = unreadCounts[conv.id] ?? 0;
-        return conv.copyWith(unreadCount: count);
-      }).toList();
+      // Try to fetch unread counts (optional - may fail if migration not applied)
+      try {
+        final unreadCounts = await conversationsRepo.fetchUnreadCounts(userId);
+        _conversations = _conversations.map((conv) {
+          final count = unreadCounts[conv.id] ?? 0;
+          return conv.copyWith(unreadCount: count);
+        }).toList();
 
-      _totalUnreadCount = await conversationsRepo.getTotalUnreadCount(userId);
+        _totalUnreadCount = await conversationsRepo.getTotalUnreadCount(userId);
+      } catch (e) {
+        debugPrint('⚠️ Could not fetch unread counts (migration may not be applied yet): $e');
+        // Continue without unread counts - not critical
+      }
     } catch (e) {
-      debugPrint('Error refreshing conversations: $e');
+      debugPrint('❌ Error refreshing conversations: $e');
     } finally {
       _loading = false;
       notifyListeners();
