@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import '../constants/app_assets.dart';
 import '../constants/app_spacing.dart';
 import '../theme/app_colors.dart';
-import 'agri_emblem.dart';
 
 /// Navy brand strip at top of Home (logo + name), PakWheels-style.
 class HomeBrandHeader extends StatelessWidget {
@@ -28,8 +27,6 @@ class HomeBrandHeader extends StatelessWidget {
         ),
         child: Row(
           children: [
-            AgriEmblem(size: compact ? 34 : 38),
-            SizedBox(width: compact ? 8 : 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
