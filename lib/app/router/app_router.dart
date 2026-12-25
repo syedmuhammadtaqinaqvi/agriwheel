@@ -10,7 +10,7 @@ import '../../modules/auth/presentation/screens/forgot_password_screen.dart';
 import '../../modules/auth/presentation/screens/login_screen.dart';
 import '../../modules/auth/presentation/screens/reset_password_screen.dart';
 import '../../modules/auth/presentation/screens/seller_signup_screen.dart';
-import '../../modules/chat/domain/chat_thread_model.dart';
+import '../../modules/chat/domain/conversation_model.dart';
 import '../../modules/chat/presentation/screens/chat_conversation_screen.dart';
 import '../../modules/chat/presentation/screens/chats_list_screen.dart';
 import '../../modules/home/presentation/screens/home_screen.dart';
@@ -171,8 +171,14 @@ GoRouter createAppRouter(AuthSessionProvider authProvider) {
         path: RouteNames.chatThread,
         parentNavigatorKey: rootNavigatorKey,
         builder: (_, state) {
-          final thread = state.extra as ChatThread? ?? ChatThread.demoThreads.first;
-          return ChatConversationScreen(thread: thread);
+          final extra = state.extra;
+          if (extra is Conversation) {
+            return ChatConversationScreen(conversation: extra);
+          }
+          // Fallback for old ChatThread (should not happen in production)
+          return const Scaffold(
+            body: Center(child: Text('Invalid conversation')),
+          );
         },
       ),
       GoRoute(

@@ -4,6 +4,7 @@ import { EnvGuard } from './components/EnvGuard';
 import { Layout } from './components/Layout';
 import { ProtectedAdmin } from './components/ProtectedAdmin';
 import { AuthProvider } from './context/AuthContext';
+import { ChatsPage } from './pages/ChatsPage';
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
@@ -29,6 +30,7 @@ export function App() {
               <Route path="/buyers" element={<BuyersPage />} />
               <Route path="/users" element={<Navigate to="/buyers" replace />} />
               <Route path="/sellers" element={<SellersPage />} />
+              <Route path="/chats" element={<ChatsPage />} />
               <Route path="/listings/for-sale" element={<ListingsPage mode="sale" />} />
               <Route path="/rentals" element={<ListingsPage mode="rent" />} />
               <Route path="/listings" element={<ListingsPage mode="all" />} />
