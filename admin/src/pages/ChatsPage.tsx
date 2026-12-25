@@ -139,7 +139,7 @@ export function ChatsPage() {
     return date.toLocaleDateString();
   }
 
-  if (loading) return <Loading message="Loading chat data..." />;
+  if (loading) return <Loading label="Loading chat data..." />;
 
   const filteredConversations = getFilteredConversations();
 
